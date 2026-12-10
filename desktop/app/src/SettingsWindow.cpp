@@ -2,6 +2,7 @@
 
 // own
 #include <ConnectionPage.hpp>
+#include <DisplayPage.hpp>
 #include <GeneralPage.hpp>
 #include <PagesPage.hpp>
 #include <SettingsWindow.hpp>
@@ -52,6 +53,7 @@ SettingsWindow::SettingsWindow(Agent &agent, QWidget *parent)
     add(new GeneralPage);
     add(new ConnectionPage(agent_));
     add(new PagesPage);
+    add(new DisplayPage);
     add(new ShortcutsPage);
 
     connect(sidebar_, &QListWidget::currentRowChanged, stack_, &QStackedWidget::setCurrentIndex);
