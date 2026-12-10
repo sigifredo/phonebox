@@ -25,6 +25,7 @@ GeneralPage::GeneralPage(QWidget *parent)
     deviceSerial_->setPlaceholderText(Texts::txt("Vacío: cualquier teléfono por USB", "Empty: any phone over USB", "Vide : n'importe quel téléphone en USB"));
     ignored_->setPlaceholderText(Texts::txt("Un número de serie por línea", "One serial number per line", "Un numéro de série par ligne"));
     ignored_->setMaximumHeight(90);
+    ignored_->setObjectName(QStringLiteral("ignoredSerials"));
 
     auto *browse = new QPushButton(Texts::txt("Elegir...", "Browse...", "Parcourir..."));
     auto *adbRow = new QHBoxLayout;

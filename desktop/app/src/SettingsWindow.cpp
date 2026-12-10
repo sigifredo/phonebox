@@ -4,6 +4,7 @@
 #include <ConnectionPage.hpp>
 #include <GeneralPage.hpp>
 #include <SettingsWindow.hpp>
+#include <ShortcutsPage.hpp>
 #include <Texts.hpp>
 
 // qt
@@ -49,6 +50,7 @@ SettingsWindow::SettingsWindow(Agent &agent, QWidget *parent)
 
     add(new GeneralPage);
     add(new ConnectionPage(agent_));
+    add(new ShortcutsPage);
 
     connect(sidebar_, &QListWidget::currentRowChanged, stack_, &QStackedWidget::setCurrentIndex);
     connect(save_, &QPushButton::clicked, this, &SettingsWindow::save);

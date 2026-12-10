@@ -95,7 +95,7 @@ private slots:
 
     void ignoredSerialsAreSavedOnePerLine()
     {
-        auto *serials = window_->findChild<QPlainTextEdit *>();
+        auto *serials = window_->findChild<QPlainTextEdit *>(QStringLiteral("ignoredSerials"));
 
         QVERIFY(serials);
 
