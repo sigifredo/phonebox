@@ -5,12 +5,17 @@
 
 // own
 #include <AdbReverse.hpp>
+#include <AppCatalog.hpp>
+#include <AudioControl.hpp>
+#include <ClipboardHistory.hpp>
 #include <ConfigStore.hpp>
 #include <EventStream.hpp>
 #include <HttpServer.hpp>
+#include <MediaControl.hpp>
 #include <PairingApi.hpp>
 #include <PairingCodes.hpp>
 #include <PhoneRegistry.hpp>
+#include <ProcessList.hpp>
 #include <PushStore.hpp>
 #include <RequestGate.hpp>
 #include <SystemMonitor.hpp>
@@ -77,6 +82,9 @@ public:
 
 private:
     std::unique_ptr<AdbReverse> adb_;
+    mutable AppCatalog apps_;
+    mutable AudioControl audio_;
+    ClipboardHistory clipboard_;
     ConfigStore config_;
     std::unique_ptr<RequestGate> gate_;
     TlsIdentity identity_;
@@ -84,11 +92,13 @@ private:
     int lanPort_ = 0;
     QString lanPortProblem_;
     std::unique_ptr<HttpServer> local_;
+    mutable MediaControl media_;
     SystemMonitor monitor_;
     PairingCodes pairing_;
     PhoneRegistry phones_;
     qint64 phoneSeenAt_ = 0;
     int port_;
+    ProcessList processes_;
     PushStore push_;
     std::unique_ptr<UsbLink> usb_;
     std::unique_ptr<HttpServer> usbServer_;

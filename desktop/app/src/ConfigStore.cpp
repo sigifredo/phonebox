@@ -265,6 +265,15 @@ ConfigStore::ConfigStore(const QString &path)
 
 QString ConfigStore::adbPath() const { return get().value(QStringLiteral("adbPath")).toString(); }
 
+bool ConfigStore::allowKill() const
+{
+    for (const QJsonObject &widget : widgets(QStringLiteral("processes")))
+        if (widget.value(QStringLiteral("options")).toObject().value(QStringLiteral("allowKill")).toBool(true))
+            return true;
+
+    return false;
+}
+
 QString ConfigStore::deviceSerial() const { return get().value(QStringLiteral("deviceSerial")).toString(); }
 
 QJsonObject ConfigStore::get() const
@@ -535,6 +544,25 @@ bool ConfigStore::versionConflict(const QString &header) const
     header.toLongLong(&ok);
 
     return ok && header != version();
+}
+
+QList<QJsonObject> ConfigStore::widgets(const QString &type) const
+{
+    QList<QJsonObject> out;
+
+    for (const QJsonValue &pageValue : get().value(QStringLiteral("pages")).toArray())
+    {
+        const QJsonObject page = pageValue.toObject();
+
+        if (!page.value(QStringLiteral("enabled")).toBool(true))
+            continue;
+
+        for (const QJsonValue &widgetValue : page.value(QStringLiteral("widgets")).toArray())
+            if (widgetValue.toObject().value(QStringLiteral("type")).toString() == type)
+                out.append(widgetValue.toObject());
+    }
+
+    return out;
 }
 
 bool ConfigStore::writeDefaultFile() const

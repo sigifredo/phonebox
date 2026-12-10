@@ -6,6 +6,7 @@
 #include <FeedProxy.hpp>
 #include <Lan.hpp>
 #include <LooseJson.hpp>
+#include <PcApi.hpp>
 #include <Shortcuts.hpp>
 #include <ShortcutValues.hpp>
 #include <WakeOnLan.hpp>
@@ -41,6 +42,7 @@ namespace
 
 Agent::Agent(int port, QObject *parent)
     : QObject(parent)
+    , clipboard_([this] { return PcApi::clipboardRecording(config_); })
     , config_(AppPaths::configPath())
     , port_(port)
     , push_(AppPaths::configDir() + QStringLiteral("/data.json"))
@@ -347,8 +349,12 @@ HttpResponse Agent::route(const HttpRequest &request)
     if (get && path == QLatin1String("/api/quotas"))
         return HttpResponse::json(QJsonObject{{"providers", QJsonArray()}, {"overview", QJsonValue(QJsonValue::Null)}});
 
-    if (get && path == QLatin1String("/api/media"))
-        return HttpResponse::json(QJsonObject{{"media", QJsonValue(QJsonValue::Null)}});
+    PcApi::Context pc{apps_, audio_, clipboard_, config_, media_, processes_};
+    bool pcHandled = false;
+    const HttpResponse pcAnswer = PcApi::handle(request, pc, pcHandled);
+
+    if (pcHandled)
+        return pcAnswer;
 
     if (method == QLatin1String("POST") && path == QLatin1String("/api/phone/battery"))
         return HttpResponse::empty(200);
@@ -413,8 +419,8 @@ QJsonObject Agent::stateJson(const QString &) const
         {"evSeq", static_cast<double>(push_.seq())},
         {"events", QJsonArray()},
         {"pc", monitor_.read()},
-        {"media", QJsonValue(QJsonValue::Null)},
-        {"audio", QJsonValue(QJsonValue::Null)},
+        {"media", media_.json()},
+        {"audio", audio_.json()},
         {"mediaAudio", QJsonValue(QJsonValue::Null)},
         {"ping", QJsonValue(QJsonValue::Null)},
         {"rules", QJsonArray()},

@@ -1,0 +1,165 @@
+# El agente de escritorio de PhoneBox.
+#
+#   phonebox-app  biblioteca con todo el agente (la enlazan el ejecutable y las pruebas).
+#   PhoneBoxAgent el ejecutable: solo el arranque.
+add_library(phonebox-app STATIC
+    include/AdbClient.hpp
+    include/AdbReverse.hpp
+    include/Agent.hpp
+    include/AppCatalog.hpp
+    include/AppPaths.hpp
+    include/AudioControl.hpp
+    include/Autostart.hpp
+    include/BatteryList.hpp
+    include/BrowserGuard.hpp
+    include/ClipboardHistory.hpp
+    include/CommandLine.hpp
+    include/ConfigStore.hpp
+    include/ConnectionPage.hpp
+    include/DisplayPage.hpp
+    include/EventStream.hpp
+    include/FeedProxy.hpp
+    include/GeneralPage.hpp
+    include/GridLayout.hpp
+    include/HostMetrics.hpp
+    include/HttpConnection.hpp
+    include/HttpRequest.hpp
+    include/HttpResponse.hpp
+    include/HttpServer.hpp
+    include/KeySender.hpp
+    include/Lan.hpp
+    include/Log.hpp
+    include/LooseJson.hpp
+    include/MediaControl.hpp
+    include/OptionsForm.hpp
+    include/PageCanvas.hpp
+    include/PagesPage.hpp
+    include/PairingApi.hpp
+    include/PairingCodes.hpp
+    include/PcApi.hpp
+    include/PhoneRegistry.hpp
+    include/ProcessList.hpp
+    include/PushStore.hpp
+    include/QrCode.hpp
+    include/QrView.hpp
+    include/RequestGate.hpp
+    include/Restart.hpp
+    include/SettingsPage.hpp
+    include/SettingsWindow.hpp
+    include/Shortcuts.hpp
+    include/ShortcutsPage.hpp
+    include/ShortcutValues.hpp
+    include/SingleInstance.hpp
+    include/StatusWindow.hpp
+    include/SystemMonitor.hpp
+    include/Texts.hpp
+    include/TlsIdentity.hpp
+    include/ToolRunner.hpp
+    include/Tray.hpp
+    include/UsbLink.hpp
+    include/WakeOnLan.hpp
+    include/WebhookApi.hpp
+    include/WebhookBody.hpp
+    include/WidgetCatalog.hpp
+    src/AdbClient.cpp
+    src/AdbReverse.cpp
+    src/Agent.cpp
+    src/AppCatalog.cpp
+    src/AppPaths.cpp
+    src/AudioControl.cpp
+    src/Autostart.cpp
+    src/BatteryList.cpp
+    src/BrowserGuard.cpp
+    src/ClipboardHistory.cpp
+    src/CommandLine.cpp
+    src/ConfigStore.cpp
+    src/ConnectionPage.cpp
+    src/DisplayPage.cpp
+    src/EventStream.cpp
+    src/FeedProxy.cpp
+    src/GeneralPage.cpp
+    src/GridLayout.cpp
+    src/HttpConnection.cpp
+    src/HttpRequest.cpp
+    src/HttpResponse.cpp
+    src/HttpServer.cpp
+    src/KeySender.cpp
+    src/Lan.cpp
+    src/Log.cpp
+    src/LooseJson.cpp
+    src/MediaControl.cpp
+    src/OptionsForm.cpp
+    src/PageCanvas.cpp
+    src/PagesPage.cpp
+    src/PairingApi.cpp
+    src/PairingCodes.cpp
+    src/PcApi.cpp
+    src/PhoneRegistry.cpp
+    src/ProcessList.cpp
+    src/PushStore.cpp
+    src/QrCode.cpp
+    src/QrView.cpp
+    src/RequestGate.cpp
+    src/Restart.cpp
+    src/SettingsWindow.cpp
+    src/Shortcuts.cpp
+    src/ShortcutsPage.cpp
+    src/ShortcutValues.cpp
+    src/SingleInstance.cpp
+    src/StatusWindow.cpp
+    src/SystemMonitor.cpp
+    src/Texts.cpp
+    src/TlsIdentity.cpp
+    src/ToolRunner.cpp
+    src/Tray.cpp
+    src/UsbLink.cpp
+    src/WakeOnLan.cpp
+    src/WebhookApi.cpp
+    src/WebhookBody.cpp
+    src/WidgetCatalog.cpp
+)
+
+# Una implementación de HostMetrics y de KeySender por sistema operativo.
+if(WIN32)
+    target_sources(phonebox-app PRIVATE src/HostMetrics_win.cpp src/KeySender_win.cpp)
+    target_link_libraries(phonebox-app PUBLIC iphlpapi ws2_32)
+elseif(APPLE)
+    target_sources(phonebox-app PRIVATE src/HostMetrics_mac.cpp src/KeySender_mac.cpp)
+else()
+    target_sources(phonebox-app PRIVATE src/HostMetrics_linux.cpp src/KeySender_linux.cpp)
+endif()
+
+# Una sola copia: los JSON del agente .NET se incorporan por recursos hasta que este lo reemplace.
+set(PHONEBOX_ASSETS ${PROJECT_SOURCE_DIR}/../agent/PhoneBox.Agent)
+qt_add_resources(phonebox-app "phonebox_assets" PREFIX "/assets" BASE ${PHONEBOX_ASSETS}
+    FILES
+        ${PHONEBOX_ASSETS}/config.default.json
+        ${PHONEBOX_ASSETS}/config.default.linux.json
+        ${PHONEBOX_ASSETS}/config.default.macos.json
+        ${PHONEBOX_ASSETS}/templates.json
+        ${PHONEBOX_ASSETS}/widgets.json
+        ${PHONEBOX_ASSETS}/phonebox.ico
+)
+
+target_include_directories(phonebox-app PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
+target_compile_definitions(phonebox-app PUBLIC
+    PHONEBOX_VERSION="${PROJECT_VERSION}"
+)
+
+target_link_libraries(phonebox-app PUBLIC
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Widgets
+    Qt6::Network
+    OpenSSL::Crypto
+)
+
+qt_add_executable(PhoneBoxAgent
+    src/main.cpp
+)
+
+target_link_libraries(PhoneBoxAgent PRIVATE phonebox-app)
+install(TARGETS PhoneBoxAgent RUNTIME DESTINATION bin)

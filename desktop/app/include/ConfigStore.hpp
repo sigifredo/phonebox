@@ -6,6 +6,7 @@
 // qt
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QList>
 #include <QRecursiveMutex>
 #include <QString>
 #include <QStringList>
@@ -35,6 +36,9 @@ public:
 
     /// @brief Ruta de `adb` elegida en los ajustes, o vacío para buscarlo.
     QString adbPath() const;
+
+    /// @brief Si el widget de procesos de una página activa permite terminar procesos (`allowKill`, activo salvo que se apague).
+    bool allowKill() const;
 
     /// @brief Serie del teléfono elegido en los ajustes, o vacío si usa cualquiera.
     QString deviceSerial() const;
@@ -71,6 +75,9 @@ public:
 
     /// @brief true si @p header (X-Config-Version) nombra una versión distinta de la actual. Vacío o ilegible no es conflicto.
     bool versionConflict(const QString &header) const;
+
+    /// @brief Los widgets de tipo @p type de las páginas activas.
+    QList<QJsonObject> widgets(const QString &type) const;
 
     /// @brief Escribe el archivo de ajustes por defecto si no existe. true si lo creó.
     bool writeDefaultFile() const;
