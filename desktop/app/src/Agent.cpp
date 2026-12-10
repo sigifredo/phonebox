@@ -7,6 +7,7 @@
 #include <Lan.hpp>
 #include <LooseJson.hpp>
 #include <Shortcuts.hpp>
+#include <WakeOnLan.hpp>
 #include <WebhookApi.hpp>
 
 // qt
@@ -251,6 +252,9 @@ HttpResponse Agent::route(const HttpRequest &request)
         return answer;
 
     // Lo que todavía no se porta responde vacío, con la forma que espera el panel.
+    if (get && path == QLatin1String("/api/wake/macs"))
+        return HttpResponse::json(QJsonObject{{"macs", QJsonArray::fromStringList(WakeOnLan::localMacs())}});
+
     if (get && path == QLatin1String("/api/approvals"))
         return HttpResponse::json(QJsonObject{{"items", QJsonArray()}, {"now", static_cast<double>(QDateTime::currentMSecsSinceEpoch())}});
 

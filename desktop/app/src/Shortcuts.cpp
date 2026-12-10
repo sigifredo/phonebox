@@ -2,6 +2,7 @@
 
 // own
 #include <Shortcuts.hpp>
+#include <WakeOnLan.hpp>
 
 // qt
 #include <QDesktopServices>
@@ -162,6 +163,9 @@ QString Shortcuts::execute(const QJsonObject &shortcut)
 
     if (cmd.isEmpty())
         return QStringLiteral("the shortcut has no command");
+
+    if (cmd == QLatin1String("builtin:wake"))
+        return WakeOnLan::wake(args);
 
     if (cmd.startsWith(QStringLiteral("builtin:")))
         return QStringLiteral("%1 is not available in this version of the agent yet").arg(cmd);

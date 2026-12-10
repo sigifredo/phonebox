@@ -4,6 +4,9 @@
 #include <Lan.hpp>
 
 // qt
+#include <QFile>
+#include <QHostAddress>
+#include <QNetworkInterface>
 #include <QStringList>
 
 namespace
@@ -35,6 +38,45 @@ namespace
         return !id.isEmpty() && !id.contains(QLatin1Char('/')) && id.compare(QStringLiteral("history"), Qt::CaseInsensitive) != 0;
     }
 } // namespace
+
+QStringList Lan::addresses()
+{
+    QStringList lan;
+    QStringList tailscale;
+
+    for (const QNetworkInterface &nic : QNetworkInterface::allInterfaces())
+    {
+        if (!nic.flags().testFlag(QNetworkInterface::IsUp) || !nic.flags().testFlag(QNetworkInterface::IsRunning) || nic.flags().testFlag(QNetworkInterface::IsLoopBack))
+            continue;
+
+        const QString description = nic.humanReadableName() + QLatin1Char(' ') + nic.name();
+        const bool isTailscale = description.contains(QStringLiteral("Tailscale"), Qt::CaseInsensitive);
+
+        if (!isTailscale && shouldSkipAdapter(description, hasDefaultGateway(nic.name())))
+            continue;
+
+        for (const QNetworkAddressEntry &entry : nic.addressEntries())
+        {
+            if (entry.ip().protocol() != QAbstractSocket::IPv4Protocol)
+                continue;
+
+            const quint32 ip = entry.ip().toIPv4Address();
+            const int a = (ip >> 24) & 0xFF;
+            const int b = (ip >> 16) & 0xFF;
+
+            if (a == 100 && b >= 64 && b <= 127)
+                tailscale.append(entry.ip().toString());
+            else if (a == 10 || (a == 172 && b >= 16 && b <= 31) || (a == 192 && b == 168))
+                lan.append(entry.ip().toString());
+        }
+    }
+
+    QStringList all = lan + tailscale;
+
+    all.removeDuplicates();
+
+    return all;
+}
 
 bool Lan::allowedOverLan(const QString &path)
 {
@@ -88,6 +130,33 @@ Lan::Access Lan::authorize(const QJsonObject &lan, const QString &method, const 
     return Access::Denied;
 }
 
+bool Lan::hasDefaultGateway(const QString &name)
+{
+#ifdef Q_OS_LINUX
+    // /proc/net/route: Iface Destination Gateway Flags ...; la ruta por defecto tiene destino 00000000.
+    QFile file(QStringLiteral("/proc/net/route"));
+
+    if (!file.open(QIODevice::ReadOnly))
+        return false;
+
+    const QList<QByteArray> lines = file.readAll().split('\n');
+
+    for (qsizetype i = 1; i < lines.size(); ++i)
+    {
+        const QList<QByteArray> cols = lines[i].simplified().split(' ');
+
+        if (cols.size() > 2 && QString::fromLatin1(cols[0]) == name && cols[1] == "00000000" && cols[2] != "00000000")
+            return true;
+    }
+
+    return false;
+#else
+    Q_UNUSED(name)
+
+    return false;
+#endif
+}
+
 bool Lan::isPairingClaim(const QString &method, const QString &path) { return method == QLatin1String("POST") && path.compare(QStringLiteral("/api/pair/claim"), Qt::CaseInsensitive) == 0; }
 
 bool Lan::isWebhook(const QString &path)
@@ -104,6 +173,18 @@ bool Lan::matches(const QString &header, const QString &token)
 }
 
 bool Lan::matchesQuery(const QString &given, const QString &token) { return !given.isEmpty() && constantTimeEquals(given.toUtf8(), token.toUtf8()); }
+
+bool Lan::shouldSkipAdapter(const QString &description, bool hasIpv4Gateway)
+{
+    if (hasIpv4Gateway)
+        return false;
+
+    for (const char *part : {"Virtual", "vEthernet", "Hyper-V", "WSL", "VMware", "Bluetooth"})
+        if (description.contains(QLatin1String(part), Qt::CaseInsensitive))
+            return true;
+
+    return false;
+}
 
 bool Lan::underPath(const QString &path, const QString &prefix)
 {
