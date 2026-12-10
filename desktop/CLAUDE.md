@@ -7,7 +7,7 @@ El agente de escritorio de PhoneBox reescrito en C++/Qt para Linux, Windows y ma
 - `app/`: la biblioteca `phonebox-app` (todo el agente) y el ejecutable `PhoneBoxAgent` (`src/main.cpp`, solo el arranque).
 - `tests/`: Qt Test (`phonebox_add_test()` en `tests/CMakeLists.txt`) y `smoke_agent.py`, que arranca el ejecutable de verdad.
 
-Piezas de `app/`: `Agent` (los tres servidores y las rutas), `HttpServer`/`HttpConnection` (HTTP/1.1 con keep-alive y SSE sobre `QTcpServer` y `QSslServer`, sin `QHttpServer`), `RequestGate`/`Lan`/`UsbLink`/`BrowserGuard` (quién puede llegar a qué por cada puerto), `TlsIdentity` (el certificado `lan-cert.pfx`), `AdbReverse`/`AdbClient` (la clave USB y `adb reverse`), `ConfigStore`/`LooseJson` (el mismo `config.json`, con comentarios y comas finales), `PushStore`, `SystemMonitor`/`HostMetrics` (una implementación por sistema), `Shortcuts`, `EventStream`, `Tray`, `StatusWindow` (la ventana del agente, de Qt Widgets: nada se hace por la web), `SingleInstance`, `CommandLine`, `Autostart`, `Texts`.
+Piezas de `app/`: `Agent` (los tres servidores y las rutas), `HttpServer`/`HttpConnection` (HTTP/1.1 con keep-alive y SSE sobre `QTcpServer` y `QSslServer`, sin `QHttpServer`), `RequestGate`/`Lan`/`UsbLink`/`BrowserGuard` (quién puede llegar a qué por cada puerto), `TlsIdentity` (el certificado `lan-cert.pfx`), `AdbReverse`/`AdbClient` (la clave USB y `adb reverse`), `ConfigStore`/`LooseJson` (el mismo `config.json`, con comentarios y comas finales), `PushStore`/`WebhookApi`/`WebhookBody` (webhooks y `data.json`), `PairingCodes`/`PairingApi`/`QrCode` (emparejamiento por Wi-Fi), `PhoneRegistry`, `FeedProxy` (`/api/proxy`), `WakeOnLan`, `SystemMonitor`/`HostMetrics` y `KeySender` (una implementación por sistema), `Shortcuts`/`ShortcutValues`, `EventStream`, `Tray`, `StatusWindow` (la ventana del agente, de Qt Widgets: nada se hace por la web), `SingleInstance`, `CommandLine`, `Autostart`, `Texts`.
 
 ## Reglas del protocolo
 
@@ -16,6 +16,7 @@ Piezas de `app/`: `Agent` (los tres servidores y las rutas), `HttpServer`/`HttpC
 - Nada de lo que sale hacia el teléfono lleva comandos ni claves (`ConfigStore::toPublic`).
 - La línea de registro `phone USB port N` la lee `smoke_agent.py` (y el humo del agente .NET).
 - Una conexión TLS de `QSslServer` solo está lista en `pendingConnectionAvailable`, no en `newConnection`.
+- Un servidor que espera a la red (`FeedProxy`) responde de forma asíncrona con el `HttpResponder`; nunca bloquea el bucle de eventos.
 - `QLocalServer::listen` le quita el nombre a un servidor vivo: la instancia única usa `QLockFile`.
 
 ## Compilar

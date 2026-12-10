@@ -14,7 +14,14 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Ventana del agente en Qt Widgets (teléfono, adb, puertos y accesos a la carpeta, el archivo de ajustes y el registro) que abre la bandeja; ya no se abre ninguna página web.
 - Bandeja del sistema, instancia única, inicio con la sesión y las opciones `--port`, `--config`, `--print-install-dir`, `--write-ignored-usb` y `--restart`.
 
+- Etapa 2: Wi-Fi con emparejamiento por código de un solo uso y QR (`/api/pair`, `/api/pair/start|cancel|status|claim`, `/api/lan`, `/api/phones`), con un codificador de QR propio.
+- Webhooks `/api/push`, `/api/notify`, `/api/goto` y `/api/refresh`, con los valores empujados guardados en `data.json` (con vencimiento y límites).
+- `/api/proxy` para los feeds públicos de los widgets: solo cinco hosts por HTTPS, con protección contra SSRF y sin redirecciones.
+- Valores numéricos para los atajos con rango (`POST /api/run/{id}?value=`), comprobados por el agente y pasados como argumento propio.
+- `KeySender` y los atajos `builtin:keys`, `text`, `macro`, `wake`, `lock`, `monitor-off` y `mute`; Wake-on-LAN con `/api/wake/macs`.
+
 ### Pendiente
 
-- `/api/proxy`, el emparejamiento por Wi-Fi, los webhooks y los atajos `builtin:*` (etapa 2).
+- Los atajos `builtin:cycle`, el micrófono del teléfono y los pasos `if:` de las macros.
+- Probar `KeySender` y el resto de la etapa 2 en Windows y macOS.
 - Probar `HostMetrics` en Windows y macOS, y todo el flujo con un teléfono real.

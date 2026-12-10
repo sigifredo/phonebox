@@ -115,6 +115,8 @@ Rama `feat/qt-desktop` creada desde `main`. Los commits siguen Conventional Comm
 - **Bandeja:** estado de la conexión, abrir la carpeta de configuración, recargar, iniciar con la sesión y salir. Más una ventana de estado mínima (teléfonos, adb, puertos).
 - **Prueba clave:** el panel tiene que tolerar los campos `null`. Se revisa `main.js` y se prueba con el teléfono real; cada campo que falle recibe un valor vacío con la forma correcta.
 
+**Estado: hecha en Linux.** Quedan fuera de esta etapa y se hacen más adelante: `/api/shortcuts/icon`, el fondo, la fuente y los sonidos (404), el GPU y los sensores (vacíos) y las funciones de pantalla en reposo (solo se mantiene despierta). El código de Windows y macOS (`HostMetrics_win.cpp`, `HostMetrics_mac.cpp`, `Autostart`) está escrito pero nunca se ha compilado. Falta probar el flujo con un teléfono real.
+
 ### Etapa 2: Wi-Fi, emparejamiento y webhooks
 
 - **Wi-Fi:** el servidor en 8766, `/api/pair` por USB y el emparejamiento por QR (`/api/pair/start`, `claim`, `status` y `cancel`).
@@ -123,6 +125,14 @@ Rama `feat/qt-desktop` creada desde `main`. Los commits siguen Conventional Comm
 - **Webhooks:** `push`, `notify`, `goto`, `refresh` y `DELETE`, con persistencia en `data.json`, más `/api/lan` y `/api/phones`.
 - **Atajos de teclado** con `KeySender` por sistema: `SendInput` en Windows, `CGEvent` en macOS, y en Linux `xdotool`, `ydotool` o `wtype`.
 - **Wake-on-LAN** y `/api/wake/macs`.
+
+**Estado: hecha en Linux.**
+
+- Hecho: Wi-Fi con `/api/pair`, `/api/pair/start|cancel|status|claim` (código de un solo uso, QR con un codificador propio, `QrCode`, en lugar de `qrcodegen`), `/api/lan`, `/api/phones`, los webhooks con `data.json`, `/api/proxy` con las protecciones contra SSRF, valores de atajos con `?value=`, `KeySender` y Wake-on-LAN.
+- Atajos `builtin:` ya disponibles: `keys`, `text`, `macro` (pasos `keys:`, `text:`, `clipboard:`, `wait:` y `shortcut:`), `wake`, `lock`, `monitor-off` y `mute` (manda la tecla de silencio). Siguen sin estar: `cycle`, el micrófono del teléfono y los pasos `if:`/`else`/`endif`, `page:` y `paste:` de las macros.
+- Diferencias con el agente .NET: la puerta de enlace de un adaptador solo se conoce en Linux, así que en Windows y macOS los adaptadores virtuales se saltan siempre (un conmutador externo de Hyper-V no cuenta); `ydotool` solo escribe texto, para las combinaciones hace falta `xdotool` o `wtype`; `viewport`, `webView` y `chromium` de `/api/phones` van vacíos.
+- Probado: 16 pruebas de Qt Test (`ctest`), el emparejamiento por TLS contra el agente en ejecución con `curl`, el proxy contra `api.frankfurter.dev` y los QR decodificados con OpenCV (versiones 1 a 26).
+- Sin probar: `KeySender` en Windows y macOS, y en Linux con `xdotool` o `wtype` reales (solo se prueba el análisis de teclas y el desvío), Wake-on-LAN contra otro equipo, y todo con un teléfono real.
 
 ### Etapa 3: ventana de ajustes completa (sustituye a settings.html)
 
