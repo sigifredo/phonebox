@@ -20,7 +20,11 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Valores numéricos para los atajos con rango (`POST /api/run/{id}?value=`), comprobados por el agente y pasados como argumento propio.
 - `KeySender` y los atajos `builtin:keys`, `text`, `macro`, `wake`, `lock`, `monitor-off` y `mute`; Wake-on-LAN con `/api/wake/macs`.
 
+- Etapa 3: ventana de ajustes en Qt Widgets (sustituye a `settings.html`) con las secciones General, Conexión (Wi-Fi, claves, emparejamiento con QR), Páginas (lienzo de 12 columnas con arrastre y redimensionado, plantillas y opciones de los widgets generadas desde `widgets.json`), Pantalla (con modo noche y clima, y búsqueda de ciudad en Open-Meteo) y Atajos.
+
 ### Pendiente
+
+- Etapa 3: subida de fondo, imágenes, fuente, iconos y sonidos, reglas, y traducciones con Qt Linguist; probar la ventana en Windows y macOS.
 
 - Los atajos `builtin:cycle`, el micrófono del teléfono y los pasos `if:` de las macros.
 - Probar `KeySender` y el resto de la etapa 2 en Windows y macOS.

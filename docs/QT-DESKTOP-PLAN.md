@@ -136,6 +136,8 @@ Rama `feat/qt-desktop` creada desde `main`. Los commits siguen Conventional Comm
 
 ### Etapa 3: ventana de ajustes completa (sustituye a settings.html)
 
+**Estado: hecha en parte, en Linux.** Hechas: General, Conexión, Páginas (lienzo, plantillas, opciones de los widgets), Pantalla con noche y clima, y Atajos. Faltan: las subidas (las rutas del agente aún no existen), el editor de reglas, los campos de `display` que no están en la tabla de `DisplayPage`, las traducciones con Qt Linguist (hoy `Texts::txt` en es, en y fr) y los editores propios de los tipos de opción de integraciones (se editan como JSON). No se ha visto en Windows ni macOS.
+
 - **Editor de páginas:** arrastrar y redimensionar widgets, y plantillas de `templates.json`.
 - **Opciones de los widgets:** se generan a partir de `widgets.json`.
 - **Editores:** atajos, reglas, pantalla, apariencia y clima, con búsqueda de ciudad en Open-Meteo.
