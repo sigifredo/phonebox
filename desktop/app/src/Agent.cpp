@@ -7,6 +7,7 @@
 #include <Lan.hpp>
 #include <LooseJson.hpp>
 #include <Shortcuts.hpp>
+#include <ShortcutValues.hpp>
 #include <WakeOnLan.hpp>
 #include <WebhookApi.hpp>
 
@@ -360,11 +361,34 @@ HttpResponse Agent::runShortcut(const HttpRequest &request, const QString &id)
 {
     const bool hold = request.queryValue(QStringLiteral("hold")).compare(QStringLiteral("true"), Qt::CaseInsensitive) == 0;
 
-    // Un valor para un atajo con rango llega con la etapa 2; hasta entonces se rechaza.
-    if (request.query.hasQueryItem(QStringLiteral("value")))
-        return HttpResponse::error(400, hold ? QStringLiteral("A long press takes no value.") : QStringLiteral("This shortcut takes no value."));
+    QString number;
 
-    const QString error = Shortcuts::run(config_.get(), id, hold);
+    if (request.query.hasQueryItem(QStringLiteral("value")))
+    {
+        const QJsonObject config = config_.get();
+        QJsonObject shortcut;
+
+        for (const QJsonValue &value : config.value(QStringLiteral("shortcuts")).toArray())
+            if (value.toObject().value(QStringLiteral("id")).toString() == id)
+                shortcut = value.toObject();
+
+        // Un atajo que no existe cae al error de siempre.
+        if (!shortcut.isEmpty())
+        {
+            if (hold)
+                return HttpResponse::error(400, QStringLiteral("A long press takes no value."));
+
+            const QString refusal = ShortcutValues::check(shortcut, request.queryValue(QStringLiteral("value")), number);
+
+            if (!refusal.isEmpty())
+                return HttpResponse::error(400, refusal);
+
+            if (!ShortcutValues::tryTake(id, QDateTime::currentMSecsSinceEpoch()))
+                return HttpResponse::error(429, QStringLiteral("At most %1 values a second for one shortcut.").arg(ShortcutValues::PerSecond));
+        }
+    }
+
+    const QString error = Shortcuts::run(config_.get(), id, hold, number);
 
     if (error.isEmpty())
         return HttpResponse::empty(200);

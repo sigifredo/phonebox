@@ -2,6 +2,7 @@
 
 // own
 #include <Shortcuts.hpp>
+#include <ShortcutValues.hpp>
 #include <WakeOnLan.hpp>
 
 // qt
@@ -80,7 +81,7 @@ QString Shortcuts::expandHome(const QString &text)
     return out.replace(QStringLiteral(" ~/"), QLatin1Char(' ') + home + QLatin1Char('/'));
 }
 
-QString Shortcuts::run(const QJsonObject &config, const QString &id, bool hold)
+QString Shortcuts::run(const QJsonObject &config, const QString &id, bool hold, const QString &value)
 {
     QJsonObject shortcut = findShortcut(config, id);
 
@@ -103,7 +104,7 @@ QString Shortcuts::run(const QJsonObject &config, const QString &id, bool hold)
 
     if (!isToggle(shortcut))
     {
-        const QString error = execute(shortcut);
+        const QString error = execute(shortcut, value);
 
         if (error.isEmpty())
             PHONEBOX_INFO() << "atajo:" << shortcut.value(QStringLiteral("label")).toString();
@@ -155,7 +156,7 @@ QJsonObject Shortcuts::states(const QJsonObject &config)
     return map;
 }
 
-QString Shortcuts::execute(const QJsonObject &shortcut)
+QString Shortcuts::execute(const QJsonObject &shortcut, const QString &value)
 {
     const QString cmd = expandHome(shortcut.value(QStringLiteral("cmd")).toString().trimmed());
     const QString args = expandHome(shortcut.value(QStringLiteral("args")).toString());
@@ -170,8 +171,18 @@ QString Shortcuts::execute(const QJsonObject &shortcut)
     if (cmd.startsWith(QStringLiteral("builtin:")))
         return QStringLiteral("%1 is not available in this version of the agent yet").arg(cmd);
 
+    if (!value.isEmpty() && !(ShortcutValues::isAddress(cmd) && cmd.contains(ShortcutValues::placeholder())) && ShortcutValues::program(cmd, cwd).isEmpty())
+        return QStringLiteral("this shortcut takes no value");
+
     if (isAddress(cmd))
-        return QDesktopServices::openUrl(QUrl::fromUserInput(cmd)) ? QString() : QStringLiteral("could not open the address");
+    {
+        // El número va dentro de la propia dirección: el sistema no pasa argumentos.
+        QString address = cmd;
+
+        address.replace(ShortcutValues::placeholder(), value);
+
+        return QDesktopServices::openUrl(QUrl::fromUserInput(address)) ? QString() : QStringLiteral("could not open the address");
+    }
 
     QString program = cmd;
 
@@ -187,7 +198,10 @@ QString Shortcuts::execute(const QJsonObject &shortcut)
 
     if (info.isFile() && info.isExecutable())
     {
-        if (QProcess::startDetached(program, QProcess::splitCommand(args), cwd))
+        // Con rango, el número es un argumento propio; sin él, `{value}` se omite.
+        const QStringList arguments = args.contains(ShortcutValues::placeholder()) || !value.isEmpty() ? ShortcutValues::arguments(args, value) : QProcess::splitCommand(args);
+
+        if (QProcess::startDetached(program, arguments, cwd))
             return {};
 
         return QStringLiteral("could not start the program");
