@@ -146,6 +146,8 @@ Rama `feat/qt-desktop` creada desde `main`. Los commits siguen Conventional Comm
 
 ### Etapa 4: PC y medios
 
+**Estado: hecha en parte, en Linux.** Hechas: volumen (`wpctl`/`pactl`), medios (`playerctl`), procesos (`/proc`), apps (`.desktop`), historial del portapapeles y baterías (`/sys/class/power_supply`), con sus rutas y los permisos por widget. Faltan: el puente `/api/bridge/*`, el motor de reglas, la protección de carga, la privacidad de cámara y micrófono, el tiempo de uso, el volumen por aplicación, el cambio de reproductor, la carátula (`/api/art`) y los iconos de procesos. Windows no tiene implementación de volumen, medios, procesos ni apps; el código de macOS no se ha compilado.
+
 - Procesos y apps: lista, iconos, abrir y matar.
 - Medios y volumen:
   - Windows con `Windows.Media.Control` y WASAPI.

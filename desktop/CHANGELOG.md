@@ -22,7 +22,16 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 - Etapa 3: ventana de ajustes en Qt Widgets (sustituye a `settings.html`) con las secciones General, Conexión (Wi-Fi, claves, emparejamiento con QR), Páginas (lienzo de 12 columnas con arrastre y redimensionado, plantillas y opciones de los widgets generadas desde `widgets.json`), Pantalla (con modo noche y clima, y búsqueda de ciudad en Open-Meteo) y Atajos.
 
+- Etapa 4 (en parte): volumen general (`/api/volume`), medios con controles (`/api/media`, `/api/media/{acción}`), lista y terminación de procesos (`/api/procs*`, solo con un widget de procesos que lo permita), apps instaladas con su icono y apertura por id (`/api/apps*`), historial del portapapeles (`/api/clipboard*`, solo en memoria y solo si un widget lo permite) y baterías de dispositivos (`/api/batteries`). El estado ya trae `media` y `audio`.
+
+### Corregido
+
+- Los `CMakeLists.txt` de `desktop/` no estaban en el repositorio por la regla `*.txt` del `.gitignore`: la rama no compilaba desde un clon limpio.
+
 ### Pendiente
+
+- Etapa 4: puente de portapapeles y notificaciones (`/api/bridge/*`), motor de reglas, protección de carga, privacidad de cámara y micrófono, tiempo de uso, y volumen por aplicación y cambio de reproductor.
+- Etapa 4 en Windows: volumen, medios, procesos y apps; en macOS: medios, iconos y baterías. Lo escrito para macOS no se ha compilado.
 
 - Etapa 3: subida de fondo, imágenes, fuente, iconos y sonidos, reglas, y traducciones con Qt Linguist; probar la ventana en Windows y macOS.
 
