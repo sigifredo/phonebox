@@ -45,10 +45,16 @@ public:
 
     ConfigStore &config();
 
+    /// @brief Puerto del Wi-Fi, o 0 si está apagado.
+    int lanPort() const;
+
     /// @brief true si hay un teléfono: por USB, o un flujo abierto en los últimos segundos (también Wi-Fi).
     bool phoneConnected() const;
 
     int port() const;
+
+    /// @brief Puerto del túnel USB (de la interfaz local).
+    int usbPort() const;
 
     /// @brief Abre los puertos y arranca los monitores. Devuelve el motivo del fallo, o vacío.
     QString start();

@@ -50,6 +50,8 @@ ConfigStore &Agent::config() { return config_; }
 
 bool Agent::phoneConnected() const { return !via().isEmpty(); }
 
+int Agent::lanPort() const { return lanPort_; }
+
 int Agent::port() const { return port_; }
 
 QString Agent::start()
@@ -118,6 +120,8 @@ void Agent::stop()
     usbServer_.reset();
     local_.reset();
 }
+
+int Agent::usbPort() const { return usb_ ? usb_->port() : 0; }
 
 QString Agent::via() const
 {
@@ -192,7 +196,7 @@ HttpResponse Agent::route(const HttpRequest &request)
     const bool get = method == QLatin1String("GET") || method == QLatin1String("HEAD");
 
     if (get && path == QLatin1String("/"))
-        return HttpResponse::bytes(QStringLiteral("<!doctype html><meta charset=utf-8><title>PhoneBox agent</title><body style=\"font-family:sans-serif\"><h1>PhoneBox agent</h1><p>Version %1. The settings window is part of the agent's tray menu.</p></body>").arg(QStringLiteral(PHONEBOX_VERSION)).toUtf8(), QStringLiteral("text/html; charset=utf-8"));
+        return HttpResponse::text(QStringLiteral("PhoneBox agent %1").arg(QStringLiteral(PHONEBOX_VERSION)));
 
     if (get && path == QLatin1String("/api/info"))
         return HttpResponse::json(info());

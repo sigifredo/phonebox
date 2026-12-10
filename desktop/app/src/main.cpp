@@ -7,14 +7,13 @@
 #include <ConfigStore.hpp>
 #include <Log.hpp>
 #include <SingleInstance.hpp>
+#include <StatusWindow.hpp>
 #include <Tray.hpp>
 
 // qt
 #include <QApplication>
-#include <QDesktopServices>
 #include <QFile>
 #include <QTextStream>
-#include <QUrl>
 
 #define CLASS_NAME "main"
 #define PHONEBOX_INFO() qInfo().noquote() << "[" CLASS_NAME "]"
@@ -101,14 +100,21 @@ int main(int argc, char *argv[])
         return 1;
     }
 
+    StatusWindow window(agent);
     std::unique_ptr<Tray> tray;
 
     if (Tray::available())
-        tray = std::make_unique<Tray>(agent);
+    {
+        tray = std::make_unique<Tray>(agent, window);
+    }
     else
-        PHONEBOX_INFO() << "el sistema no tiene bandeja: el agente sigue sin icono";
+    {
+        // Sin bandeja la ventana es la única forma de ver el agente.
+        PHONEBOX_INFO() << "el sistema no tiene bandeja: se muestra la ventana";
+        window.present();
+    }
 
-    QObject::connect(&single, &SingleInstance::activated, &app, [&agent] { QDesktopServices::openUrl(QUrl(QStringLiteral("http://127.0.0.1:%1/").arg(agent.port()))); });
+    QObject::connect(&single, &SingleInstance::activated, &app, [&window] { window.present(); });
     QObject::connect(&app, &QApplication::aboutToQuit, &agent, [&agent] { agent.stop(); });
 
     return app.exec();

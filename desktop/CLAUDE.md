@@ -7,7 +7,7 @@ El agente de escritorio de PhoneBox reescrito en C++/Qt para Linux, Windows y ma
 - `app/`: la biblioteca `phonebox-app` (todo el agente) y el ejecutable `PhoneBoxAgent` (`src/main.cpp`, solo el arranque).
 - `tests/`: Qt Test (`phonebox_add_test()` en `tests/CMakeLists.txt`) y `smoke_agent.py`, que arranca el ejecutable de verdad.
 
-Piezas de `app/`: `Agent` (los tres servidores y las rutas), `HttpServer`/`HttpConnection` (HTTP/1.1 con keep-alive y SSE sobre `QTcpServer` y `QSslServer`, sin `QHttpServer`), `RequestGate`/`Lan`/`UsbLink`/`BrowserGuard` (quién puede llegar a qué por cada puerto), `TlsIdentity` (el certificado `lan-cert.pfx`), `AdbReverse`/`AdbClient` (la clave USB y `adb reverse`), `ConfigStore`/`LooseJson` (el mismo `config.json`, con comentarios y comas finales), `PushStore`, `SystemMonitor`/`HostMetrics` (una implementación por sistema), `Shortcuts`, `EventStream`, `Tray`, `SingleInstance`, `CommandLine`, `Autostart`, `Texts`.
+Piezas de `app/`: `Agent` (los tres servidores y las rutas), `HttpServer`/`HttpConnection` (HTTP/1.1 con keep-alive y SSE sobre `QTcpServer` y `QSslServer`, sin `QHttpServer`), `RequestGate`/`Lan`/`UsbLink`/`BrowserGuard` (quién puede llegar a qué por cada puerto), `TlsIdentity` (el certificado `lan-cert.pfx`), `AdbReverse`/`AdbClient` (la clave USB y `adb reverse`), `ConfigStore`/`LooseJson` (el mismo `config.json`, con comentarios y comas finales), `PushStore`, `SystemMonitor`/`HostMetrics` (una implementación por sistema), `Shortcuts`, `EventStream`, `Tray`, `StatusWindow` (la ventana del agente, de Qt Widgets: nada se hace por la web), `SingleInstance`, `CommandLine`, `Autostart`, `Texts`.
 
 ## Reglas del protocolo
 

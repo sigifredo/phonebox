@@ -5,6 +5,7 @@
 
 // own
 #include <Agent.hpp>
+#include <StatusWindow.hpp>
 
 // qt
 #include <QAction>
@@ -21,18 +22,16 @@ class Tray : public QObject
     Q_OBJECT
 
 public:
-    explicit Tray(Agent &agent, QObject *parent = nullptr);
+    Tray(Agent &agent, StatusWindow &window, QObject *parent = nullptr);
 
     /// @brief true si el sistema tiene bandeja.
     static bool available();
-
-    /// @brief Abre la página de ajustes en el navegador.
-    void openSettings() const;
 
 private:
     Agent &agent_;
     QAction *autostart_;
     QSystemTrayIcon icon_;
+    StatusWindow &window_;
     QMenu menu_;
     QAction *status_;
     QTimer timer_;

@@ -11,9 +11,10 @@
 #include <QDesktopServices>
 #include <QUrl>
 
-Tray::Tray(Agent &agent, QObject *parent)
+Tray::Tray(Agent &agent, StatusWindow &window, QObject *parent)
     : QObject(parent)
     , agent_(agent)
+    , window_(window)
 {
     icon_.setIcon(QIcon(QStringLiteral(":/assets/phonebox.ico")));
     icon_.setToolTip(QStringLiteral("PhoneBox"));
@@ -22,7 +23,7 @@ Tray::Tray(Agent &agent, QObject *parent)
     status_->setEnabled(false);
     menu_.addSeparator();
 
-    connect(menu_.addAction(Texts::txt("Abrir ajustes", "Open settings", "Ouvrir les réglages")), &QAction::triggered, this, [this] { openSettings(); });
+    connect(menu_.addAction(Texts::txt("Abrir PhoneBox", "Open PhoneBox", "Ouvrir PhoneBox")), &QAction::triggered, this, [this] { window_.present(); });
     connect(menu_.addAction(Texts::txt("Abrir la carpeta de ajustes", "Open settings folder", "Ouvrir le dossier des réglages")), &QAction::triggered, this, [] { QDesktopServices::openUrl(QUrl::fromLocalFile(AppPaths::configDir())); });
     connect(menu_.addAction(Texts::txt("Abrir el registro", "Open the log", "Ouvrir le journal")), &QAction::triggered, this, [] { QDesktopServices::openUrl(QUrl::fromLocalFile(AppPaths::logPath())); });
     menu_.addSeparator();
@@ -43,7 +44,7 @@ Tray::Tray(Agent &agent, QObject *parent)
     connect(&icon_, &QSystemTrayIcon::activated, this, [this](QSystemTrayIcon::ActivationReason reason)
             {
                 if (reason == QSystemTrayIcon::Trigger || reason == QSystemTrayIcon::DoubleClick)
-                    openSettings();
+                    window_.present();
             });
     connect(&timer_, &QTimer::timeout, this, &Tray::refresh);
 
@@ -54,8 +55,6 @@ Tray::Tray(Agent &agent, QObject *parent)
 }
 
 bool Tray::available() { return QSystemTrayIcon::isSystemTrayAvailable(); }
-
-void Tray::openSettings() const { QDesktopServices::openUrl(QUrl(QStringLiteral("http://127.0.0.1:%1/").arg(agent_.port()))); }
 
 void Tray::refresh()
 {
