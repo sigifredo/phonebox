@@ -6,6 +6,7 @@
 #include <Lan.hpp>
 #include <LooseJson.hpp>
 #include <Shortcuts.hpp>
+#include <WebhookApi.hpp>
 
 // qt
 #include <QDateTime>
@@ -39,6 +40,7 @@ Agent::Agent(int port, QObject *parent)
     : QObject(parent)
     , config_(AppPaths::configPath())
     , port_(port)
+    , push_(AppPaths::configDir() + QStringLiteral("/data.json"))
 {
 }
 
@@ -233,10 +235,13 @@ HttpResponse Agent::route(const HttpRequest &request)
     if (get && path == QLatin1String("/api/pair") && request.localPort == usb_->port())
         return HttpResponse::json(QJsonObject{{"enabled", false}, {"pc", QHostInfo::localHostName()}});
 
-    // Lo que todavía no se porta responde vacío, con la forma que espera el panel.
-    if (get && path == QLatin1String("/api/push"))
-        return HttpResponse::json(QJsonObject{{"version", static_cast<double>(push_.version())}, {"items", QJsonObject()}});
+    bool webhook = false;
+    const HttpResponse answer = WebhookApi::handle(request, push_, webhook);
 
+    if (webhook)
+        return answer;
+
+    // Lo que todavía no se porta responde vacío, con la forma que espera el panel.
     if (get && path == QLatin1String("/api/approvals"))
         return HttpResponse::json(QJsonObject{{"items", QJsonArray()}, {"now", static_cast<double>(QDateTime::currentMSecsSinceEpoch())}});
 
