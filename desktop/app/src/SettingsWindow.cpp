@@ -3,6 +3,7 @@
 // own
 #include <ConnectionPage.hpp>
 #include <GeneralPage.hpp>
+#include <PagesPage.hpp>
 #include <SettingsWindow.hpp>
 #include <ShortcutsPage.hpp>
 #include <Texts.hpp>
@@ -27,7 +28,7 @@ SettingsWindow::SettingsWindow(Agent &agent, QWidget *parent)
     save_->setObjectName(QStringLiteral("save"));
     setWindowTitle(Texts::txt("Ajustes de PhoneBox", "PhoneBox settings", "Réglages de PhoneBox"));
     setWindowIcon(QIcon(QStringLiteral(":/assets/phonebox.ico")));
-    resize(900, 640);
+    resize(1200, 700);
 
     sidebar_->setFixedWidth(180);
     message_->setWordWrap(true);
@@ -50,6 +51,7 @@ SettingsWindow::SettingsWindow(Agent &agent, QWidget *parent)
 
     add(new GeneralPage);
     add(new ConnectionPage(agent_));
+    add(new PagesPage);
     add(new ShortcutsPage);
 
     connect(sidebar_, &QListWidget::currentRowChanged, stack_, &QStackedWidget::setCurrentIndex);
