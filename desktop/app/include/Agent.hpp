@@ -52,6 +52,12 @@ public:
     /// @brief Puerto del Wi-Fi, o 0 si está apagado.
     int lanPort() const;
 
+    /// @brief Los códigos de emparejamiento.
+    PairingCodes &pairing();
+
+    /// @brief Lo que las rutas del Wi-Fi y la ventana de ajustes saben del agente.
+    PairingApi::Context pairingContext() const;
+
     /// @brief true si hay un teléfono: por USB, o un flujo abierto en los últimos segundos (también Wi-Fi).
     bool phoneConnected() const;
 
@@ -91,7 +97,6 @@ private:
     QJsonObject catalog() const;
     void handle(const HttpRequest &request, HttpResponder responder);
     QJsonObject info() const;
-    PairingApi::Context pairingContext() const;
     QJsonArray phonesJson() const;
     HttpResponse route(const HttpRequest &request);
     HttpResponse runShortcut(const HttpRequest &request, const QString &id);

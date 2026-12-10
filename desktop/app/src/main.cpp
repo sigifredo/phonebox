@@ -6,6 +6,7 @@
 #include <CommandLine.hpp>
 #include <ConfigStore.hpp>
 #include <Log.hpp>
+#include <SettingsWindow.hpp>
 #include <SingleInstance.hpp>
 #include <StatusWindow.hpp>
 #include <Tray.hpp>
@@ -101,11 +102,15 @@ int main(int argc, char *argv[])
     }
 
     StatusWindow window(agent);
+    SettingsWindow settings(agent);
+
+    QObject::connect(&window, &StatusWindow::settingsRequested, &settings, &SettingsWindow::present);
     std::unique_ptr<Tray> tray;
 
     if (Tray::available())
     {
         tray = std::make_unique<Tray>(agent, window);
+        QObject::connect(tray.get(), &Tray::settingsRequested, &settings, &SettingsWindow::present);
     }
     else
     {

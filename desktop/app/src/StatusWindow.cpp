@@ -1,8 +1,8 @@
 
 
 // own
-#include <StatusWindow.hpp>
 #include <AppPaths.hpp>
+#include <StatusWindow.hpp>
 #include <Texts.hpp>
 
 // qt
@@ -29,8 +29,8 @@ namespace
 
 StatusWindow::StatusWindow(Agent &agent, QWidget *parent)
     : QWidget(parent)
-    , agent_(agent)
     , adb_(value())
+    , agent_(agent)
     , devices_(value())
     , phone_(value())
     , ports_(value())
@@ -56,14 +56,17 @@ StatusWindow::StatusWindow(Agent &agent, QWidget *parent)
                  }());
 
     auto *buttons = new QHBoxLayout;
+    auto *settings = new QPushButton(Texts::txt("Ajustes...", "Settings...", "Réglages..."));
     auto *folder = new QPushButton(Texts::txt("Carpeta de ajustes", "Settings folder", "Dossier des réglages"));
     auto *file = new QPushButton(Texts::txt("Archivo de ajustes", "Settings file", "Fichier des réglages"));
     auto *log = new QPushButton(Texts::txt("Registro", "Log", "Journal"));
 
+    connect(settings, &QPushButton::clicked, this, &StatusWindow::settingsRequested);
     connect(folder, &QPushButton::clicked, this, [] { openPath(AppPaths::configDir()); });
     connect(file, &QPushButton::clicked, this, [] { openPath(AppPaths::configPath()); });
     connect(log, &QPushButton::clicked, this, [] { openPath(AppPaths::logPath()); });
 
+    buttons->addWidget(settings);
     buttons->addWidget(folder);
     buttons->addWidget(file);
     buttons->addWidget(log);

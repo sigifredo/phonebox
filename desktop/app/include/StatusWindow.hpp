@@ -26,16 +26,20 @@ public:
     /// @brief La muestra y la trae al frente.
     void present();
 
-private slots:
-    void refresh();
+signals:
+    /// @brief Pidieron la ventana de ajustes.
+    void settingsRequested();
 
 private:
-    Agent &agent_;
     QLabel *adb_;
+    Agent &agent_;
     QLabel *devices_;
     QLabel *phone_;
     QLabel *ports_;
     QTimer timer_;
+
+private slots:
+    void refresh();
 };
 
 #endif

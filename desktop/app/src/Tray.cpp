@@ -24,6 +24,7 @@ Tray::Tray(Agent &agent, StatusWindow &window, QObject *parent)
     menu_.addSeparator();
 
     connect(menu_.addAction(Texts::txt("Abrir PhoneBox", "Open PhoneBox", "Ouvrir PhoneBox")), &QAction::triggered, this, [this] { window_.present(); });
+    connect(menu_.addAction(Texts::txt("Ajustes...", "Settings...", "Réglages...")), &QAction::triggered, this, &Tray::settingsRequested);
     connect(menu_.addAction(Texts::txt("Abrir la carpeta de ajustes", "Open settings folder", "Ouvrir le dossier des réglages")), &QAction::triggered, this, [] { QDesktopServices::openUrl(QUrl::fromLocalFile(AppPaths::configDir())); });
     connect(menu_.addAction(Texts::txt("Abrir el registro", "Open the log", "Ouvrir le journal")), &QAction::triggered, this, [] { QDesktopServices::openUrl(QUrl::fromLocalFile(AppPaths::logPath())); });
     menu_.addSeparator();

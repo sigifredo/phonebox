@@ -27,14 +27,18 @@ public:
     /// @brief true si el sistema tiene bandeja.
     static bool available();
 
+signals:
+    /// @brief Pidieron la ventana de ajustes.
+    void settingsRequested();
+
 private:
     Agent &agent_;
     QAction *autostart_;
     QSystemTrayIcon icon_;
-    StatusWindow &window_;
     QMenu menu_;
     QAction *status_;
     QTimer timer_;
+    StatusWindow &window_;
 
 private slots:
     void refresh();

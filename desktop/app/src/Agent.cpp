@@ -55,6 +55,26 @@ ConfigStore &Agent::config() { return config_; }
 
 int Agent::lanPort() const { return lanPort_; }
 
+PairingCodes &Agent::pairing() { return pairing_; }
+
+PairingApi::Context Agent::pairingContext() const
+{
+    PairingApi::Context context;
+
+    context.active = lanPort_ > 0;
+    context.fingerprint = identity_.fingerprint();
+    context.hosts = Lan::addresses();
+    context.lan = config_.get().value(QStringLiteral("lan")).toObject();
+    context.macs = WakeOnLan::localMacs();
+    context.pc = QHostInfo::localHostName();
+    context.port = lanPort_ > 0 ? lanPort_ : lanConfiguredPort_ > 0 ? lanConfiguredPort_ : context.lan.value(QStringLiteral("port")).toInt(8766);
+    context.portProblem = lanPortProblem_;
+    context.usbPort = usb_ ? usb_->port() : 0;
+    context.version = QStringLiteral(PHONEBOX_VERSION);
+
+    return context;
+}
+
 bool Agent::phoneConnected() const { return !via().isEmpty(); }
 
 int Agent::port() const { return port_; }
@@ -206,24 +226,6 @@ QJsonObject Agent::info() const
         {"webviewProblem", QJsonValue(QJsonValue::Null)},
         {"bridgeRefused", false},
     };
-}
-
-PairingApi::Context Agent::pairingContext() const
-{
-    PairingApi::Context context;
-
-    context.active = lanPort_ > 0;
-    context.fingerprint = identity_.fingerprint();
-    context.hosts = Lan::addresses();
-    context.lan = config_.get().value(QStringLiteral("lan")).toObject();
-    context.macs = WakeOnLan::localMacs();
-    context.pc = QHostInfo::localHostName();
-    context.port = lanPort_ > 0 ? lanPort_ : lanConfiguredPort_ > 0 ? lanConfiguredPort_ : context.lan.value(QStringLiteral("port")).toInt(8766);
-    context.portProblem = lanPortProblem_;
-    context.usbPort = usb_ ? usb_->port() : 0;
-    context.version = QStringLiteral(PHONEBOX_VERSION);
-
-    return context;
 }
 
 QJsonArray Agent::phonesJson() const
