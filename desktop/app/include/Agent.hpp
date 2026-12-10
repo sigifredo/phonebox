@@ -8,6 +8,9 @@
 #include <ConfigStore.hpp>
 #include <EventStream.hpp>
 #include <HttpServer.hpp>
+#include <PairingApi.hpp>
+#include <PairingCodes.hpp>
+#include <PhoneRegistry.hpp>
 #include <PushStore.hpp>
 #include <RequestGate.hpp>
 #include <SystemMonitor.hpp>
@@ -15,6 +18,7 @@
 #include <UsbLink.hpp>
 
 // qt
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QObject>
 
@@ -53,14 +57,14 @@ public:
 
     int port() const;
 
-    /// @brief Puerto del túnel USB (de la interfaz local).
-    int usbPort() const;
-
     /// @brief Abre los puertos y arranca los monitores. Devuelve el motivo del fallo, o vacío.
     QString start();
 
     /// @brief Quita las reglas de adb y cierra los servidores.
     void stop();
+
+    /// @brief Puerto del túnel USB (de la interfaz local).
+    int usbPort() const;
 
     /// @brief `USB`, `Wi-Fi` o vacío si no hay teléfono.
     QString via() const;
@@ -70,9 +74,13 @@ private:
     ConfigStore config_;
     std::unique_ptr<RequestGate> gate_;
     TlsIdentity identity_;
+    int lanConfiguredPort_ = 0;
     int lanPort_ = 0;
+    QString lanPortProblem_;
     std::unique_ptr<HttpServer> local_;
     SystemMonitor monitor_;
+    PairingCodes pairing_;
+    PhoneRegistry phones_;
     qint64 phoneSeenAt_ = 0;
     int port_;
     PushStore push_;
@@ -83,6 +91,8 @@ private:
     QJsonObject catalog() const;
     void handle(const HttpRequest &request, HttpResponder responder);
     QJsonObject info() const;
+    PairingApi::Context pairingContext() const;
+    QJsonArray phonesJson() const;
     HttpResponse route(const HttpRequest &request);
     HttpResponse runShortcut(const HttpRequest &request, const QString &id);
     QJsonObject stateJson(const QString &device) const;

@@ -52,9 +52,9 @@ const AdbReverse &Agent::adb() const { return *adb_; }
 
 ConfigStore &Agent::config() { return config_; }
 
-bool Agent::phoneConnected() const { return !via().isEmpty(); }
-
 int Agent::lanPort() const { return lanPort_; }
+
+bool Agent::phoneConnected() const { return !via().isEmpty(); }
 
 int Agent::port() const { return port_; }
 
@@ -89,13 +89,16 @@ QString Agent::start()
     {
         wifi_ = std::make_unique<HttpServer>(handler);
 
-        if (wifi_->listen(QHostAddress::AnyIPv4, static_cast<quint16>(lan.value(QStringLiteral("port")).toInt(8766)), &tls))
+        lanConfiguredPort_ = lan.value(QStringLiteral("port")).toInt(8766);
+
+        if (wifi_->listen(QHostAddress::AnyIPv4, static_cast<quint16>(lanConfiguredPort_), &tls))
         {
             lanPort_ = wifi_->port();
         }
         else
         {
             PHONEBOX_WARNING() << "Wi-Fi apagado: el puerto" << lan.value(QStringLiteral("port")).toInt() << "no se pudo abrir:" << wifi_->errorString();
+            lanPortProblem_ = QStringLiteral("port %1 could not be opened: %2").arg(lanConfiguredPort_).arg(wifi_->errorString());
             wifi_.reset();
         }
     }
@@ -161,6 +164,9 @@ void Agent::handle(const HttpRequest &request, HttpResponder responder)
     if (routed.headers.contains(QStringLiteral("x-phonebox-app")))
         phoneSeenAt_ = QDateTime::currentMSecsSinceEpoch();
 
+    if (routed.headers.contains(QStringLiteral("x-phonebox-device")))
+        phones_.touch(routed.header(QStringLiteral("x-phonebox-device")), routed.header(QStringLiteral("x-phonebox-model")), routed.localPort == usb_->port() ? QStringLiteral("USB") : routed.localPort == port_ ? QStringLiteral("local") : QStringLiteral("Wi-Fi"));
+
     // Un flujo sigue abierto: lo atiende su propio objeto, que se destruye al cerrarse la conexión.
     if (routed.method == QLatin1String("GET") && Lan::underPath(routed.path, QStringLiteral("/api/stream")))
     {
@@ -199,6 +205,77 @@ QJsonObject Agent::info() const
         {"webviewProblem", QJsonValue(QJsonValue::Null)},
         {"bridgeRefused", false},
     };
+}
+
+PairingApi::Context Agent::pairingContext() const
+{
+    PairingApi::Context context;
+
+    context.active = lanPort_ > 0;
+    context.fingerprint = identity_.fingerprint();
+    context.hosts = Lan::addresses();
+    context.lan = config_.get().value(QStringLiteral("lan")).toObject();
+    context.macs = WakeOnLan::localMacs();
+    context.pc = QHostInfo::localHostName();
+    context.port = lanPort_ > 0 ? lanPort_ : lanConfiguredPort_ > 0 ? lanConfiguredPort_ : context.lan.value(QStringLiteral("port")).toInt(8766);
+    context.portProblem = lanPortProblem_;
+    context.usbPort = usb_ ? usb_->port() : 0;
+    context.version = QStringLiteral(PHONEBOX_VERSION);
+
+    return context;
+}
+
+QJsonArray Agent::phonesJson() const
+{
+    const QJsonArray configured = config_.get().value(QStringLiteral("phones")).toArray();
+    QHash<QString, PhoneRegistry::Seen> seen;
+    QStringList ids;
+
+    for (const PhoneRegistry::Seen &phone : phones_.all())
+    {
+        seen.insert(phone.id, phone);
+        ids.append(phone.id);
+    }
+
+    for (const QJsonValue &value : configured)
+        if (!ids.contains(value.toObject().value(QStringLiteral("id")).toString()))
+            ids.append(value.toObject().value(QStringLiteral("id")).toString());
+
+    QList<QJsonObject> items;
+
+    for (const QString &id : ids)
+    {
+        QJsonObject saved;
+
+        for (const QJsonValue &value : configured)
+            if (value.toObject().value(QStringLiteral("id")).toString() == id)
+                saved = value.toObject();
+
+        const auto it = seen.constFind(id);
+
+        items.append(QJsonObject{
+            {"id", id},
+            {"model", it == seen.constEnd() ? QJsonValue(QJsonValue::Null) : QJsonValue(it->model)},
+            {"lastSeen", it == seen.constEnd() ? QJsonValue(QJsonValue::Null) : QJsonValue(static_cast<double>(it->lastSeen))},
+            {"via", it == seen.constEnd() ? QJsonValue(QJsonValue::Null) : QJsonValue(it->via)},
+            {"webView", QJsonValue(QJsonValue::Null)},
+            {"viewport", QJsonValue(QJsonValue::Null)},
+            {"chromium", QJsonValue(QJsonValue::Null)},
+            {"webviewProblem", QJsonValue(QJsonValue::Null)},
+            {"name", saved.value(QStringLiteral("name"))},
+            {"pages", saved.value(QStringLiteral("pages"))},
+        });
+    }
+
+    // El más reciente primero; los que no se han visto, al final.
+    std::stable_sort(items.begin(), items.end(), [](const QJsonObject &a, const QJsonObject &b) { return a.value(QStringLiteral("lastSeen")).toDouble(0) > b.value(QStringLiteral("lastSeen")).toDouble(0); });
+
+    QJsonArray out;
+
+    for (const QJsonObject &item : items)
+        out.append(item);
+
+    return out;
 }
 
 HttpResponse Agent::route(const HttpRequest &request)
@@ -242,8 +319,11 @@ HttpResponse Agent::route(const HttpRequest &request)
     if (get && path == QLatin1String("/api/catalog"))
         return HttpResponse::json(catalog());
 
-    if (get && path == QLatin1String("/api/pair") && request.localPort == usb_->port())
-        return HttpResponse::json(QJsonObject{{"enabled", false}, {"pc", QHostInfo::localHostName()}});
+    bool paired = false;
+    const HttpResponse pairing = PairingApi::handle(request, pairingContext(), pairing_, paired);
+
+    if (paired)
+        return pairing;
 
     bool webhook = false;
     const HttpResponse answer = WebhookApi::handle(request, push_, webhook);
@@ -252,6 +332,9 @@ HttpResponse Agent::route(const HttpRequest &request)
         return answer;
 
     // Lo que todavía no se porta responde vacío, con la forma que espera el panel.
+    if (get && path == QLatin1String("/api/phones"))
+        return HttpResponse::json(phonesJson());
+
     if (get && path == QLatin1String("/api/wake/macs"))
         return HttpResponse::json(QJsonObject{{"macs", QJsonArray::fromStringList(WakeOnLan::localMacs())}});
 
