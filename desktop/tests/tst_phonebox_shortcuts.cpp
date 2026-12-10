@@ -47,7 +47,7 @@ private slots:
         QTRY_VERIFY(QFile::exists(marker));
     }
 
-    void builtinsAreNotAvailableYet() { QVERIFY(Shortcuts::run(config({QJsonObject{{"id", "m"}, {"label", "M"}, {"cmd", "builtin:mute"}}}), "m").contains("not available")); }
+    void builtinsAreNotAvailableYet() { QVERIFY(Shortcuts::run(config({QJsonObject{{"id", "m"}, {"label", "M"}, {"cmd", "builtin:cycle"}}}), "m").contains("not available")); }
 
     void toggleRemembersItsState()
     {
