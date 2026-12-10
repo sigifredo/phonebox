@@ -24,20 +24,20 @@ class HttpServer : public QObject
 public:
     explicit HttpServer(HttpConnection::Handler handler, QObject *parent = nullptr);
 
+    QString errorString() const;
+
     /// @brief Escucha en @p address:@p port (0 elige un puerto libre). Con @p tls, las conexiones llevan TLS con esa identidad. false si no pudo.
     bool listen(const QHostAddress &address, quint16 port, const QSslConfiguration *tls = nullptr);
 
-    QString errorString() const;
-
     quint16 port() const;
-
-private slots:
-    void onConnection();
 
 private:
     HttpConnection::Handler handler_;
     QTcpServer *server_ = nullptr;
     bool tls_ = false;
+
+private slots:
+    void onConnection();
 };
 
 #endif

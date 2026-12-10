@@ -1,9 +1,9 @@
 
 
 // own
-#include <RequestGate.hpp>
 #include <BrowserGuard.hpp>
 #include <Lan.hpp>
+#include <RequestGate.hpp>
 
 RequestGate::RequestGate(int localPort, const QStringList &sameOrigins, UsbLink &usb, int lanPort, ConfigStore &config)
     : config_(config)
@@ -49,9 +49,9 @@ RequestGate::Decision RequestGate::check(const HttpRequest &request)
     return {};
 }
 
-int RequestGate::localPort() const { return localPort_; }
-
 bool RequestGate::isBridgePath(const QString &path) { return Lan::underPath(path, QStringLiteral("/api/bridge")) && path.compare(QStringLiteral("/api/bridge/notification/test"), Qt::CaseInsensitive) != 0; }
+
+int RequestGate::localPort() const { return localPort_; }
 
 bool RequestGate::phoneAllowed(int port, bool isTls, const QString &method, const QString &path, const QString &origin, const QString &authorization) const
 {

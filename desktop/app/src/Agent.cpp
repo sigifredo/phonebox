@@ -46,12 +46,91 @@ Agent::~Agent() { stop(); }
 
 const AdbReverse &Agent::adb() const { return *adb_; }
 
+ConfigStore &Agent::config() { return config_; }
+
+bool Agent::phoneConnected() const { return !via().isEmpty(); }
+
+int Agent::port() const { return port_; }
+
+QString Agent::start()
+{
+    config_.persistGenerated();
+
+    identity_ = TlsIdentity::loadOrCreate(AppPaths::configDir());
+
+    if (!identity_.isValid())
+        return QStringLiteral("no se pudo crear el certificado TLS");
+
+    auto handler = [this](const HttpRequest &request, HttpResponder responder) { handle(request, responder); };
+
+    local_ = std::make_unique<HttpServer>(handler);
+
+    if (!local_->listen(QHostAddress::LocalHost, static_cast<quint16>(port_)))
+        return QStringLiteral("el puerto %1 no está libre: %2").arg(port_).arg(local_->errorString());
+
+    const QSslConfiguration tls = identity_.configuration();
+
+    usbServer_ = std::make_unique<HttpServer>(handler);
+
+    if (!usbServer_->listen(QHostAddress::LocalHost, 0, &tls))
+        return QStringLiteral("no se pudo abrir el puerto del teléfono: %1").arg(usbServer_->errorString());
+
+    usb_ = std::make_unique<UsbLink>(usbServer_->port(), identity_.fingerprint());
+
+    const QJsonObject lan = config_.get().value(QStringLiteral("lan")).toObject();
+
+    if (lan.value(QStringLiteral("enabled")).toBool())
+    {
+        wifi_ = std::make_unique<HttpServer>(handler);
+
+        if (wifi_->listen(QHostAddress::AnyIPv4, static_cast<quint16>(lan.value(QStringLiteral("port")).toInt(8766)), &tls))
+        {
+            lanPort_ = wifi_->port();
+        }
+        else
+        {
+            PHONEBOX_WARNING() << "Wi-Fi apagado: el puerto" << lan.value(QStringLiteral("port")).toInt() << "no se pudo abrir:" << wifi_->errorString();
+            wifi_.reset();
+        }
+    }
+
+    gate_ = std::make_unique<RequestGate>(port_, QStringList{QStringLiteral("http://127.0.0.1:%1").arg(port_), QStringLiteral("http://localhost:%1").arg(port_)}, *usb_, lanPort_, config_);
+
+    PHONEBOX_INFO() << "agente" << PHONEBOX_VERSION << "en el puerto" << port_;
+    // La línea que lee tools/smoke-agent.py.
+    PHONEBOX_INFO() << "phone USB port" << usb_->port();
+
+    monitor_.start();
+
+    adb_ = std::make_unique<AdbReverse>(config_, *usb_);
+    connect(adb_.get(), &AdbReverse::stateChanged, this, [this] { PHONEBOX_INFO() << "estado:" << adb_->status(); });
+    adb_->start();
+
+    return {};
+}
+
+void Agent::stop()
+{
+    if (adb_)
+        adb_->stop();
+
+    wifi_.reset();
+    usbServer_.reset();
+    local_.reset();
+}
+
+QString Agent::via() const
+{
+    if (adb_ && adb_->connected())
+        return QStringLiteral("USB");
+
+    return QDateTime::currentMSecsSinceEpoch() - phoneSeenAt_ < PhoneSeenMs && phoneSeenAt_ > 0 ? QStringLiteral("Wi-Fi") : QString();
+}
+
 QJsonObject Agent::catalog() const
 {
     return QJsonObject{{"cols", ConfigStore::Cols}, {"rows", 6}, {"maxRows", ConfigStore::MaxRows}, {"widgets", readResource(QStringLiteral("widgets.json"))}, {"templates", readResource(QStringLiteral("templates.json"))}};
 }
-
-ConfigStore &Agent::config() { return config_; }
 
 void Agent::handle(const HttpRequest &request, HttpResponder responder)
 {
@@ -105,10 +184,6 @@ QJsonObject Agent::info() const
         {"bridgeRefused", false},
     };
 }
-
-int Agent::port() const { return port_; }
-
-bool Agent::phoneConnected() const { return !via().isEmpty(); }
 
 HttpResponse Agent::route(const HttpRequest &request)
 {
@@ -193,63 +268,6 @@ HttpResponse Agent::runShortcut(const HttpRequest &request, const QString &id)
     return HttpResponse::error(500, QStringLiteral("The shortcut failed. The agent log on the computer has the details."));
 }
 
-QString Agent::start()
-{
-    config_.persistGenerated();
-
-    identity_ = TlsIdentity::loadOrCreate(AppPaths::configDir());
-
-    if (!identity_.isValid())
-        return QStringLiteral("no se pudo crear el certificado TLS");
-
-    auto handler = [this](const HttpRequest &request, HttpResponder responder) { handle(request, responder); };
-
-    local_ = std::make_unique<HttpServer>(handler);
-
-    if (!local_->listen(QHostAddress::LocalHost, static_cast<quint16>(port_)))
-        return QStringLiteral("el puerto %1 no está libre: %2").arg(port_).arg(local_->errorString());
-
-    const QSslConfiguration tls = identity_.configuration();
-
-    usbServer_ = std::make_unique<HttpServer>(handler);
-
-    if (!usbServer_->listen(QHostAddress::LocalHost, 0, &tls))
-        return QStringLiteral("no se pudo abrir el puerto del teléfono: %1").arg(usbServer_->errorString());
-
-    usb_ = std::make_unique<UsbLink>(usbServer_->port(), identity_.fingerprint());
-
-    const QJsonObject lan = config_.get().value(QStringLiteral("lan")).toObject();
-
-    if (lan.value(QStringLiteral("enabled")).toBool())
-    {
-        wifi_ = std::make_unique<HttpServer>(handler);
-
-        if (wifi_->listen(QHostAddress::AnyIPv4, static_cast<quint16>(lan.value(QStringLiteral("port")).toInt(8766)), &tls))
-        {
-            lanPort_ = wifi_->port();
-        }
-        else
-        {
-            PHONEBOX_WARNING() << "Wi-Fi apagado: el puerto" << lan.value(QStringLiteral("port")).toInt() << "no se pudo abrir:" << wifi_->errorString();
-            wifi_.reset();
-        }
-    }
-
-    gate_ = std::make_unique<RequestGate>(port_, QStringList{QStringLiteral("http://127.0.0.1:%1").arg(port_), QStringLiteral("http://localhost:%1").arg(port_)}, *usb_, lanPort_, config_);
-
-    PHONEBOX_INFO() << "agente" << PHONEBOX_VERSION << "en el puerto" << port_;
-    // La línea que lee tools/smoke-agent.py.
-    PHONEBOX_INFO() << "phone USB port" << usb_->port();
-
-    monitor_.start();
-
-    adb_ = std::make_unique<AdbReverse>(config_, *usb_);
-    connect(adb_.get(), &AdbReverse::stateChanged, this, [this] { PHONEBOX_INFO() << "estado:" << adb_->status(); });
-    adb_->start();
-
-    return {};
-}
-
 QJsonObject Agent::stateJson(const QString &) const
 {
     const QJsonObject config = config_.get();
@@ -276,22 +294,4 @@ QJsonObject Agent::stateJson(const QString &) const
         {"cycles", QJsonObject()},
         {"phoneMic", QJsonValue(QJsonValue::Null)},
     };
-}
-
-void Agent::stop()
-{
-    if (adb_)
-        adb_->stop();
-
-    wifi_.reset();
-    usbServer_.reset();
-    local_.reset();
-}
-
-QString Agent::via() const
-{
-    if (adb_ && adb_->connected())
-        return QStringLiteral("USB");
-
-    return QDateTime::currentMSecsSinceEpoch() - phoneSeenAt_ < PhoneSeenMs && phoneSeenAt_ > 0 ? QStringLiteral("Wi-Fi") : QString();
 }

@@ -1,10 +1,10 @@
 
 
 // own
-#include <Tray.hpp>
 #include <AppPaths.hpp>
 #include <Autostart.hpp>
 #include <Texts.hpp>
+#include <Tray.hpp>
 
 // qt
 #include <QApplication>

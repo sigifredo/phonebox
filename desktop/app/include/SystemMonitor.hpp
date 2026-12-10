@@ -42,9 +42,9 @@ private:
     mutable QMutex lock_;
     HostMetrics::NetBytes net_;
     qint64 netAt_ = 0;
+    QString runId_;
     QJsonObject sample_;
     quint64 seq_ = 0;
-    QString runId_;
     int ticks_ = 0;
     QTimer timer_;
 

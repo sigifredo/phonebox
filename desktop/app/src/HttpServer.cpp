@@ -41,10 +41,10 @@ bool HttpServer::listen(const QHostAddress &address, quint16 port, const QSslCon
     return server_->listen(address, port);
 }
 
+quint16 HttpServer::port() const { return server_ ? server_->serverPort() : 0; }
+
 void HttpServer::onConnection()
 {
     while (QTcpSocket *socket = server_->nextPendingConnection())
         new HttpConnection(socket, tls_, handler_, this);
 }
-
-quint16 HttpServer::port() const { return server_ ? server_->serverPort() : 0; }

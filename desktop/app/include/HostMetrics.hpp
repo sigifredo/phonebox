@@ -38,18 +38,15 @@ public:
 
     HostMetrics() = delete;
 
-    static CpuTimes cpuTimes();
-
     /// @brief Modelo del procesador, o vacío.
     static QString cpuName();
 
     /// @brief Temperatura del procesador en °C, o un número negativo si el sistema no la da.
     static double cpuTemperature();
 
+    static CpuTimes cpuTimes();
     static Memory memory();
-
     static NetBytes netBytes();
-
     static Memory swap();
 
     /// @brief Segundos desde que arrancó el equipo.

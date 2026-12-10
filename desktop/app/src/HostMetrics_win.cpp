@@ -7,15 +7,22 @@
 #include <QSettings>
 
 // system
-#include <winsock2.h>
-#include <windows.h>
 #include <iphlpapi.h>
 #include <netioapi.h>
+#include <windows.h>
+#include <winsock2.h>
 
 namespace
 {
     quint64 fileTime(const FILETIME &time) { return (static_cast<quint64>(time.dwHighDateTime) << 32) | time.dwLowDateTime; }
 } // namespace
+
+QString HostMetrics::cpuName()
+{
+    return QSettings(QStringLiteral("HKEY_LOCAL_MACHINE\\HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0"), QSettings::NativeFormat).value(QStringLiteral("ProcessorNameString")).toString().trimmed();
+}
+
+double HostMetrics::cpuTemperature() { return -1; }
 
 HostMetrics::CpuTimes HostMetrics::cpuTimes()
 {
@@ -27,13 +34,6 @@ HostMetrics::CpuTimes HostMetrics::cpuTimes()
     // El tiempo del núcleo ya incluye el ocioso.
     return {fileTime(idle), fileTime(kernel) + fileTime(user)};
 }
-
-QString HostMetrics::cpuName()
-{
-    return QSettings(QStringLiteral("HKEY_LOCAL_MACHINE\\HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0"), QSettings::NativeFormat).value(QStringLiteral("ProcessorNameString")).toString().trimmed();
-}
-
-double HostMetrics::cpuTemperature() { return -1; }
 
 HostMetrics::Memory HostMetrics::memory()
 {

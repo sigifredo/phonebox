@@ -94,16 +94,51 @@ void HttpConnection::close()
 
 bool HttpConnection::isStream() const { return stream_; }
 
-void HttpConnection::onReadyRead()
+void HttpConnection::send(const HttpResponse &response)
 {
-    if (socket_ == nullptr)
+    if (socket_ == nullptr || stream_ || !busy_)
         return;
 
-    buffer_.append(socket_->readAll());
+    QByteArray head = QStringLiteral("HTTP/1.1 %1 %2\r\n").arg(response.status).arg(HttpResponse::reason(response.status)).toLatin1();
+
+    if (!response.contentType.isEmpty())
+        head += "Content-Type: " + response.contentType.toLatin1() + "\r\n";
+
+    head += "Content-Length: " + QByteArray::number(response.body.size()) + "\r\n";
+    head += "Cache-Control: no-store\r\n";
+    head += "X-Frame-Options: DENY\r\n";
+    head += closeAfter_ ? "Connection: close\r\n" : "Connection: keep-alive\r\n";
+
+    for (const auto &header : response.headers)
+        head += header.first.toLatin1() + ": " + header.second.toUtf8() + "\r\n";
+
+    head += "\r\n";
+    socket_->write(head);
+    socket_->write(response.body);
+    busy_ = false;
+
+    if (closeAfter_)
+    {
+        socket_->flush();
+        close();
+
+        return;
+    }
+
     idle_.start();
 
-    if (!busy_)
-        parse();
+    // Una petición que llegó mientras se contestaba la anterior.
+    if (!buffer_.isEmpty())
+        QMetaObject::invokeMethod(this, &HttpConnection::parse, Qt::QueuedConnection);
+}
+
+void HttpConnection::write(const QByteArray &data)
+{
+    if (socket_ == nullptr || !stream_)
+        return;
+
+    socket_->write(data);
+    socket_->flush();
 }
 
 void HttpConnection::parse()
@@ -209,49 +244,14 @@ void HttpConnection::reply(int status, const QString &message)
     send(HttpResponse::error(status, message));
 }
 
-void HttpConnection::send(const HttpResponse &response)
+void HttpConnection::onReadyRead()
 {
-    if (socket_ == nullptr || stream_ || !busy_)
+    if (socket_ == nullptr)
         return;
 
-    QByteArray head = QStringLiteral("HTTP/1.1 %1 %2\r\n").arg(response.status).arg(HttpResponse::reason(response.status)).toLatin1();
-
-    if (!response.contentType.isEmpty())
-        head += "Content-Type: " + response.contentType.toLatin1() + "\r\n";
-
-    head += "Content-Length: " + QByteArray::number(response.body.size()) + "\r\n";
-    head += "Cache-Control: no-store\r\n";
-    head += "X-Frame-Options: DENY\r\n";
-    head += closeAfter_ ? "Connection: close\r\n" : "Connection: keep-alive\r\n";
-
-    for (const auto &header : response.headers)
-        head += header.first.toLatin1() + ": " + header.second.toUtf8() + "\r\n";
-
-    head += "\r\n";
-    socket_->write(head);
-    socket_->write(response.body);
-    busy_ = false;
-
-    if (closeAfter_)
-    {
-        socket_->flush();
-        close();
-
-        return;
-    }
-
+    buffer_.append(socket_->readAll());
     idle_.start();
 
-    // Una petición que llegó mientras se contestaba la anterior.
-    if (!buffer_.isEmpty())
-        QMetaObject::invokeMethod(this, &HttpConnection::parse, Qt::QueuedConnection);
-}
-
-void HttpConnection::write(const QByteArray &data)
-{
-    if (socket_ == nullptr || !stream_)
-        return;
-
-    socket_->write(data);
-    socket_->flush();
+    if (!busy_)
+        parse();
 }

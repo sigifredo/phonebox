@@ -23,9 +23,9 @@ public:
         bool ok() const { return !timedOut && exitCode == 0; }
     };
 
-    static constexpr int TimeoutMs = 8000;
-
     AdbClient() = delete;
+
+    static constexpr int TimeoutMs = 8000;
 
     /// @brief La ruta elegida en los ajustes si existe; si no, la primera de PATH y de los lugares habituales de cada sistema. Vacío si no hay.
     static QString find(const QString &configured);

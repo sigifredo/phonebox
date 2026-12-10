@@ -31,9 +31,6 @@ public:
     /// @brief Decide el acceso de una petición por el puerto Wi-Fi. @p lan es la sección `lan` de los ajustes.
     static Access authorize(const QJsonObject &lan, const QString &method, const QString &path, const QString &origin, const QString &authorization, const QString &queryToken);
 
-    /// @brief true si @p path es @p prefix o cuelga de él (`/api/state/x` cuelga de `/api/state`). No distingue mayúsculas.
-    static bool underPath(const QString &path, const QString &prefix);
-
     static bool isPairingClaim(const QString &method, const QString &path);
 
     /// @brief La API de webhooks: otras máquinas de la red pueden empujar datos con su clave.
@@ -44,6 +41,9 @@ public:
 
     /// @brief true si @p given es @p token (comparación en tiempo constante).
     static bool matchesQuery(const QString &given, const QString &token);
+
+    /// @brief true si @p path es @p prefix o cuelga de él (`/api/state/x` cuelga de `/api/state`). No distingue mayúsculas.
+    static bool underPath(const QString &path, const QString &prefix);
 };
 
 #endif

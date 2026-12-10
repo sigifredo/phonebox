@@ -67,48 +67,6 @@ namespace
     }
 } // namespace
 
-QString Shortcuts::execute(const QJsonObject &shortcut)
-{
-    const QString cmd = expandHome(shortcut.value(QStringLiteral("cmd")).toString().trimmed());
-    const QString args = expandHome(shortcut.value(QStringLiteral("args")).toString());
-    const QString cwd = expandHome(shortcut.value(QStringLiteral("cwd")).toString());
-
-    if (cmd.isEmpty())
-        return QStringLiteral("the shortcut has no command");
-
-    if (cmd.startsWith(QStringLiteral("builtin:")))
-        return QStringLiteral("%1 is not available in this version of the agent yet").arg(cmd);
-
-    if (isAddress(cmd))
-        return QDesktopServices::openUrl(QUrl::fromUserInput(cmd)) ? QString() : QStringLiteral("could not open the address");
-
-    QString program = cmd;
-
-    if (!QFileInfo(program).isAbsolute() || !QFileInfo(program).isFile())
-    {
-        const QString found = QStandardPaths::findExecutable(cmd);
-
-        if (!found.isEmpty())
-            program = found;
-    }
-
-    const QFileInfo info(program);
-
-    if (info.isFile() && info.isExecutable())
-    {
-        if (QProcess::startDetached(program, QProcess::splitCommand(args), cwd))
-            return {};
-
-        return QStringLiteral("could not start the program");
-    }
-
-    // Un archivo o una carpeta: se abre con el programa asociado.
-    if (info.exists())
-        return QDesktopServices::openUrl(QUrl::fromLocalFile(info.absoluteFilePath())) ? QString() : QStringLiteral("could not open the file");
-
-    return QStringLiteral("the program was not found");
-}
-
 QString Shortcuts::expandHome(const QString &text)
 {
     const QString home = QDir::homePath();
@@ -194,4 +152,46 @@ QJsonObject Shortcuts::states(const QJsonObject &config)
     }
 
     return map;
+}
+
+QString Shortcuts::execute(const QJsonObject &shortcut)
+{
+    const QString cmd = expandHome(shortcut.value(QStringLiteral("cmd")).toString().trimmed());
+    const QString args = expandHome(shortcut.value(QStringLiteral("args")).toString());
+    const QString cwd = expandHome(shortcut.value(QStringLiteral("cwd")).toString());
+
+    if (cmd.isEmpty())
+        return QStringLiteral("the shortcut has no command");
+
+    if (cmd.startsWith(QStringLiteral("builtin:")))
+        return QStringLiteral("%1 is not available in this version of the agent yet").arg(cmd);
+
+    if (isAddress(cmd))
+        return QDesktopServices::openUrl(QUrl::fromUserInput(cmd)) ? QString() : QStringLiteral("could not open the address");
+
+    QString program = cmd;
+
+    if (!QFileInfo(program).isAbsolute() || !QFileInfo(program).isFile())
+    {
+        const QString found = QStandardPaths::findExecutable(cmd);
+
+        if (!found.isEmpty())
+            program = found;
+    }
+
+    const QFileInfo info(program);
+
+    if (info.isFile() && info.isExecutable())
+    {
+        if (QProcess::startDetached(program, QProcess::splitCommand(args), cwd))
+            return {};
+
+        return QStringLiteral("could not start the program");
+    }
+
+    // Un archivo o una carpeta: se abre con el programa asociado.
+    if (info.exists())
+        return QDesktopServices::openUrl(QUrl::fromLocalFile(info.absoluteFilePath())) ? QString() : QStringLiteral("could not open the file");
+
+    return QStringLiteral("the program was not found");
 }

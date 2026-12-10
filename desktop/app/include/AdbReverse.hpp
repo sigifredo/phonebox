@@ -26,22 +26,23 @@ class AdbReverse : public QThread
     Q_OBJECT
 
 public:
+    AdbReverse(ConfigStore &config, UsbLink &usb, QObject *parent = nullptr);
+
+    ~AdbReverse() override;
+
     /// @brief Lo que se repite cada 30 s si la app aún no entregó su clave, y cada 120 s para refrescarla.
     static constexpr qint64 KeyRefreshMs = 120000;
+
     static constexpr qint64 KeyRetryMs = 30000;
 
     /// @brief La actividad del panel en el teléfono.
     static const QString PanelActivity;
 
-    AdbReverse(ConfigStore &config, UsbLink &usb, QObject *parent = nullptr);
-
-    ~AdbReverse() override;
+    /// @brief Ruta de `adb`, o vacío si no se encontró.
+    QString adbPath() const;
 
     /// @brief Todos los dispositivos conectados, antes del filtro de `deviceSerial`.
     QStringList allDevices() const;
-
-    /// @brief Ruta de `adb`, o vacío si no se encontró.
-    QString adbPath() const;
 
     bool connected() const;
 
@@ -51,11 +52,11 @@ public:
     /// @brief Los conectados que aún no tienen la app PhoneBox.
     QStringList missingApp() const;
 
-    /// @brief Pide que termine, quita las reglas que puso y espera.
-    void stop();
-
     /// @brief Texto de una línea con el estado, para la bandeja.
     QString status() const;
+
+    /// @brief Pide que termine, quita las reglas que puso y espera.
+    void stop();
 
 signals:
     /// @brief Cambió la lista de teléfonos o el estado.
@@ -67,15 +68,15 @@ protected:
 private:
     QString adbPath_;
     QStringList all_;
+    QSet<QString> awake_;
     ConfigStore &config_;
     QStringList devices_;
-    mutable QMutex lock_;
     QHash<QString, qint64> keyTriedAt_;
+    mutable QMutex lock_;
     QStringList missingApp_;
     QSet<QString> oldApp_;
     QSet<QString> reverseSet_;
     QSet<QString> seen_;
-    QSet<QString> awake_;
     QString status_;
     UsbLink &usb_;
 

@@ -1,8 +1,8 @@
 
 
 // own
-#include <Log.hpp>
 #include <AppPaths.hpp>
+#include <Log.hpp>
 
 // qt
 #include <QDateTime>

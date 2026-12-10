@@ -14,14 +14,14 @@ EventStream::EventStream(const HttpRequest &request, HttpResponder responder, Pu
     : QObject(parent)
     , authorization_(request.header(QStringLiteral("authorization")))
     , device_(request.header(QStringLiteral("x-phonebox-device")))
-    , responder_(responder)
-    , push_(push)
     , gate_(gate)
     , method_(request.method)
     , origin_(request.header(QStringLiteral("origin")))
-    , phone_(request.headers.contains(QStringLiteral("x-phonebox-app")))
     , path_(request.path)
+    , phone_(request.headers.contains(QStringLiteral("x-phonebox-app")))
     , port_(request.localPort)
+    , push_(push)
+    , responder_(responder)
     , seq_(push.seq())
     , state_(std::move(state))
     , tls_(request.isTls)
@@ -44,6 +44,22 @@ EventStream::EventStream(const HttpRequest &request, HttpResponder responder, Pu
     scheduleNextSecond();
 }
 
+bool EventStream::isPhone() const { return phone_; }
+
+QString EventStream::via() const { return gate_.transport(port_); }
+
+void EventStream::scheduleNextSecond()
+{
+    // El siguiente segundo entero, el mismo para todos los flujos.
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+
+    timer_.start(static_cast<int>(qMax<qint64>(5, (now / 1000 + 1) * 1000 - now)));
+}
+
+void EventStream::send(const QString &name, const QJsonObject &data) { responder_.write(QStringLiteral("event: %1\ndata: ").arg(name).toUtf8() + QJsonDocument(data).toJson(QJsonDocument::Compact) + "\n\n"); }
+
+void EventStream::sendState() { send(QStringLiteral("state"), state_(device_)); }
+
 void EventStream::deliverEvents()
 {
     if (!responder_.isOpen())
@@ -57,20 +73,6 @@ void EventStream::deliverEvents()
         seq_ = event.seq;
     }
 }
-
-bool EventStream::isPhone() const { return phone_; }
-
-void EventStream::scheduleNextSecond()
-{
-    // El siguiente segundo entero, el mismo para todos los flujos.
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
-
-    timer_.start(static_cast<int>(qMax<qint64>(5, (now / 1000 + 1) * 1000 - now)));
-}
-
-void EventStream::send(const QString &name, const QJsonObject &data) { responder_.write(QStringLiteral("event: %1\ndata: ").arg(name).toUtf8() + QJsonDocument(data).toJson(QJsonDocument::Compact) + "\n\n"); }
-
-void EventStream::sendState() { send(QStringLiteral("state"), state_(device_)); }
 
 void EventStream::tick()
 {
@@ -89,5 +91,3 @@ void EventStream::tick()
     sendState();
     scheduleNextSecond();
 }
-
-QString EventStream::via() const { return gate_.transport(port_); }

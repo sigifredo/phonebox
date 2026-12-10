@@ -1,8 +1,8 @@
 
 
 // own
-#include <UsbLink.hpp>
 #include <Lan.hpp>
+#include <UsbLink.hpp>
 
 // qt
 #include <QMutexLocker>

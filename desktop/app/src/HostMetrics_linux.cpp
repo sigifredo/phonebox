@@ -41,24 +41,6 @@ namespace
     }
 } // namespace
 
-HostMetrics::CpuTimes HostMetrics::cpuTimes()
-{
-    const QStringList parts = readText(QStringLiteral("/proc/stat")).section(QLatin1Char('\n'), 0, 0).split(QLatin1Char(' '), Qt::SkipEmptyParts);
-
-    if (parts.size() < 5 || parts.first() != QLatin1String("cpu"))
-        return {};
-
-    CpuTimes times;
-
-    for (int i = 1; i < parts.size() && i <= 8; ++i)
-        times.total += parts[i].toULongLong();
-
-    // ocioso = idle + iowait
-    times.idle = parts[4].toULongLong() + (parts.size() > 5 ? parts[5].toULongLong() : 0);
-
-    return times;
-}
-
 QString HostMetrics::cpuName()
 {
     for (const QString &line : readText(QStringLiteral("/proc/cpuinfo")).split(QLatin1Char('\n')))
@@ -106,6 +88,24 @@ double HostMetrics::cpuTemperature()
     }
 
     return -1;
+}
+
+HostMetrics::CpuTimes HostMetrics::cpuTimes()
+{
+    const QStringList parts = readText(QStringLiteral("/proc/stat")).section(QLatin1Char('\n'), 0, 0).split(QLatin1Char(' '), Qt::SkipEmptyParts);
+
+    if (parts.size() < 5 || parts.first() != QLatin1String("cpu"))
+        return {};
+
+    CpuTimes times;
+
+    for (int i = 1; i < parts.size() && i <= 8; ++i)
+        times.total += parts[i].toULongLong();
+
+    // ocioso = idle + iowait
+    times.idle = parts[4].toULongLong() + (parts.size() > 5 ? parts[5].toULongLong() : 0);
+
+    return times;
 }
 
 HostMetrics::Memory HostMetrics::memory()

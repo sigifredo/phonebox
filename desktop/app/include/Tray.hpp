@@ -29,16 +29,16 @@ public:
     /// @brief Abre la página de ajustes en el navegador.
     void openSettings() const;
 
-private slots:
-    void refresh();
-
 private:
     Agent &agent_;
     QAction *autostart_;
+    QSystemTrayIcon icon_;
     QMenu menu_;
     QAction *status_;
     QTimer timer_;
-    QSystemTrayIcon icon_;
+
+private slots:
+    void refresh();
 };
 
 #endif

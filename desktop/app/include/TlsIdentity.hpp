@@ -19,9 +19,6 @@ class TlsIdentity
 public:
     TlsIdentity() = default;
 
-    /// @brief El certificado de @p configDir/lan-cert.pfx; si falta o está dañado, crea uno nuevo.
-    static TlsIdentity loadOrCreate(const QString &configDir);
-
     /// @brief La configuración para un servidor TLS con esta identidad.
     QSslConfiguration configuration() const;
 
@@ -29,6 +26,9 @@ public:
     QString fingerprint() const;
 
     bool isValid() const;
+
+    /// @brief El certificado de @p configDir/lan-cert.pfx; si falta o está dañado, crea uno nuevo.
+    static TlsIdentity loadOrCreate(const QString &configDir);
 
 private:
     QSslCertificate certificate_;

@@ -1,8 +1,8 @@
 
 
 // own
-#include <AdbReverse.hpp>
 #include <AdbClient.hpp>
+#include <AdbReverse.hpp>
 
 // qt
 #include <QDateTime>
@@ -30,8 +30,6 @@ AdbReverse::AdbReverse(ConfigStore &config, UsbLink &usb, QObject *parent)
 }
 
 AdbReverse::~AdbReverse() { stop(); }
-
-QString AdbReverse::adb() const { return AdbClient::find(config_.adbPath()); }
 
 QString AdbReverse::adbPath() const
 {
@@ -61,6 +59,44 @@ QStringList AdbReverse::devices() const
     return devices_;
 }
 
+QStringList AdbReverse::missingApp() const
+{
+    QMutexLocker locker(&lock_);
+
+    return missingApp_;
+}
+
+QString AdbReverse::status() const
+{
+    QMutexLocker locker(&lock_);
+
+    return status_;
+}
+
+void AdbReverse::stop()
+{
+    if (!isRunning())
+        return;
+
+    requestInterruption();
+    wait(30000);
+}
+
+void AdbReverse::run()
+{
+    while (!isInterruptionRequested())
+    {
+        round();
+
+        for (int waited = 0; waited < PollMs && !isInterruptionRequested(); waited += 100)
+            QThread::msleep(100);
+    }
+
+    removeRules();
+}
+
+QString AdbReverse::adb() const { return AdbClient::find(config_.adbPath()); }
+
 bool AdbReverse::hasOwnRule(const QString &list) const
 {
     for (const QString &line : list.split(QLatin1Char('\n')))
@@ -79,13 +115,6 @@ void AdbReverse::lightPanel(const QString &adb, const QString &device)
     AdbClient::run(adb, {QStringLiteral("-s"), device, QStringLiteral("shell"), QStringLiteral("input"), QStringLiteral("keyevent"), QStringLiteral("KEYCODE_WAKEUP")});
     AdbClient::run(adb, {QStringLiteral("-s"), device, QStringLiteral("shell"), QStringLiteral("am"), QStringLiteral("start"), QStringLiteral("-n"), PanelActivity});
     PHONEBOX_INFO() << device << ": panel abierto";
-}
-
-QStringList AdbReverse::missingApp() const
-{
-    QMutexLocker locker(&lock_);
-
-    return missingApp_;
 }
 
 void AdbReverse::readKey(const QString &adb, const QString &device)
@@ -278,19 +307,6 @@ void AdbReverse::round()
     setStatus(QStringLiteral("teléfono conectado: %1").arg(mine.join(QStringLiteral(", "))));
 }
 
-void AdbReverse::run()
-{
-    while (!isInterruptionRequested())
-    {
-        round();
-
-        for (int waited = 0; waited < PollMs && !isInterruptionRequested(); waited += 100)
-            QThread::msleep(100);
-    }
-
-    removeRules();
-}
-
 void AdbReverse::setDevices(const QStringList &all, const QStringList &mine)
 {
     bool changed = false;
@@ -330,22 +346,6 @@ void AdbReverse::setStatus(const QString &status)
 
     PHONEBOX_INFO() << status;
     emit stateChanged();
-}
-
-void AdbReverse::stop()
-{
-    if (!isRunning())
-        return;
-
-    requestInterruption();
-    wait(30000);
-}
-
-QString AdbReverse::status() const
-{
-    QMutexLocker locker(&lock_);
-
-    return status_;
 }
 
 QString AdbReverse::targetRule() const { return QStringLiteral("tcp:%1").arg(usb_.port()); }

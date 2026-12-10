@@ -42,29 +42,29 @@ signals:
     /// @brief El cliente se fue o la puerta lo cerró.
     void finished();
 
-private slots:
-    void deliverEvents();
-    void tick();
-
 private:
     QString authorization_;
     QString device_;
-    HttpResponder responder_;
-    PushStore &push_;
     RequestGate &gate_;
     QString method_;
     QString origin_;
-    bool phone_;
     QString path_;
+    bool phone_;
     quint16 port_;
+    PushStore &push_;
+    HttpResponder responder_;
     qint64 seq_;
     StateBuilder state_;
     QTimer timer_;
     bool tls_;
 
+    void scheduleNextSecond();
     void send(const QString &name, const QJsonObject &data);
     void sendState();
-    void scheduleNextSecond();
+
+private slots:
+    void deliverEvents();
+    void tick();
 };
 
 #endif

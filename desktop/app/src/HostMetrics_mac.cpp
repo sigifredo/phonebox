@@ -22,6 +22,19 @@ namespace
     }
 } // namespace
 
+QString HostMetrics::cpuName()
+{
+    char buffer[256] = {};
+    size_t size = sizeof(buffer);
+
+    if (sysctlbyname("machdep.cpu.brand_string", buffer, &size, nullptr, 0) != 0)
+        return {};
+
+    return QString::fromUtf8(buffer).trimmed();
+}
+
+double HostMetrics::cpuTemperature() { return -1; }
+
 HostMetrics::CpuTimes HostMetrics::cpuTimes()
 {
     host_cpu_load_info_data_t load;
@@ -39,19 +52,6 @@ HostMetrics::CpuTimes HostMetrics::cpuTimes()
 
     return times;
 }
-
-QString HostMetrics::cpuName()
-{
-    char buffer[256] = {};
-    size_t size = sizeof(buffer);
-
-    if (sysctlbyname("machdep.cpu.brand_string", buffer, &size, nullptr, 0) != 0)
-        return {};
-
-    return QString::fromUtf8(buffer).trimmed();
-}
-
-double HostMetrics::cpuTemperature() { return -1; }
 
 HostMetrics::Memory HostMetrics::memory()
 {

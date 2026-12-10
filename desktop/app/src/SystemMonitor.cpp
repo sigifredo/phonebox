@@ -7,8 +7,8 @@
 #include <QDateTime>
 #include <QMutexLocker>
 #include <QStorageInfo>
-#include <QUuid>
 #include <QtMath>
+#include <QUuid>
 
 namespace
 {
@@ -33,47 +33,6 @@ QJsonObject SystemMonitor::read() const
     QMutexLocker locker(&lock_);
 
     return sample_;
-}
-
-QJsonArray SystemMonitor::readDisks()
-{
-    QJsonArray disks;
-
-    for (const QStorageInfo &volume : QStorageInfo::mountedVolumes())
-    {
-        if (!volume.isValid() || !volume.isReady() || volume.isReadOnly() || volume.bytesTotal() < 2 * static_cast<qint64>(Gb))
-            continue;
-
-#if !defined(Q_OS_WIN)
-        const QString root = volume.rootPath();
-
-        // Solo volúmenes de verdad: nada de instantáneas, particiones de arranque ni sistemas virtuales.
-        if (!(root == QLatin1String("/") || root.startsWith(QStringLiteral("/home")) || root.startsWith(QStringLiteral("/mnt/")) || root.startsWith(QStringLiteral("/media/")) || root.startsWith(QStringLiteral("/run/media/")) || root.startsWith(QStringLiteral("/Volumes/"))))
-            continue;
-#endif
-
-        const double total = volume.bytesTotal();
-        const double used = total - volume.bytesFree();
-        QString name = volume.rootPath();
-
-        if (name.size() > 1 && name.endsWith(QLatin1Char('/')))
-            name.chop(1);
-
-        bool repeated = false;
-
-        for (const QJsonValue &seen : std::as_const(disks))
-            repeated = repeated || (seen.toObject().value(QStringLiteral("totalGb")).toDouble() == qRound64(total / Gb) && seen.toObject().value(QStringLiteral("usedGb")).toDouble() == qRound64(used / Gb));
-
-        if (repeated)
-            continue;
-
-        disks.append(QJsonObject{{"name", name}, {"usedGb", static_cast<double>(qRound64(used / Gb))}, {"totalGb", static_cast<double>(qRound64(total / Gb))}});
-
-        if (disks.size() == MaxDisks)
-            break;
-    }
-
-    return disks;
 }
 
 void SystemMonitor::sample()
@@ -141,4 +100,45 @@ void SystemMonitor::start()
     // La primera muestra fija la base de la CPU y la red; con la segunda ya hay porcentajes y tasas.
     sample();
     timer_.start();
+}
+
+QJsonArray SystemMonitor::readDisks()
+{
+    QJsonArray disks;
+
+    for (const QStorageInfo &volume : QStorageInfo::mountedVolumes())
+    {
+        if (!volume.isValid() || !volume.isReady() || volume.isReadOnly() || volume.bytesTotal() < 2 * static_cast<qint64>(Gb))
+            continue;
+
+#if !defined(Q_OS_WIN)
+        const QString root = volume.rootPath();
+
+        // Solo volúmenes de verdad: nada de instantáneas, particiones de arranque ni sistemas virtuales.
+        if (!(root == QLatin1String("/") || root.startsWith(QStringLiteral("/home")) || root.startsWith(QStringLiteral("/mnt/")) || root.startsWith(QStringLiteral("/media/")) || root.startsWith(QStringLiteral("/run/media/")) || root.startsWith(QStringLiteral("/Volumes/"))))
+            continue;
+#endif
+
+        const double total = volume.bytesTotal();
+        const double used = total - volume.bytesFree();
+        QString name = volume.rootPath();
+
+        if (name.size() > 1 && name.endsWith(QLatin1Char('/')))
+            name.chop(1);
+
+        bool repeated = false;
+
+        for (const QJsonValue &seen : std::as_const(disks))
+            repeated = repeated || (seen.toObject().value(QStringLiteral("totalGb")).toDouble() == qRound64(total / Gb) && seen.toObject().value(QStringLiteral("usedGb")).toDouble() == qRound64(used / Gb));
+
+        if (repeated)
+            continue;
+
+        disks.append(QJsonObject{{"name", name}, {"usedGb", static_cast<double>(qRound64(used / Gb))}, {"totalGb", static_cast<double>(qRound64(total / Gb))}});
+
+        if (disks.size() == MaxDisks)
+            break;
+    }
+
+    return disks;
 }

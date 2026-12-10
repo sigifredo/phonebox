@@ -1,8 +1,8 @@
 
 
 // own
-#include <ConfigStore.hpp>
 #include <AppPaths.hpp>
+#include <ConfigStore.hpp>
 #include <LooseJson.hpp>
 
 // qt
@@ -265,6 +265,8 @@ ConfigStore::ConfigStore(const QString &path)
 
 QString ConfigStore::adbPath() const { return get().value(QStringLiteral("adbPath")).toString(); }
 
+QString ConfigStore::deviceSerial() const { return get().value(QStringLiteral("deviceSerial")).toString(); }
+
 QJsonObject ConfigStore::get() const
 {
     QMutexLocker locker(&lock_);
@@ -273,8 +275,6 @@ QJsonObject ConfigStore::get() const
 
     return config_;
 }
-
-QString ConfigStore::deviceSerial() const { return get().value(QStringLiteral("deviceSerial")).toString(); }
 
 QStringList ConfigStore::ignoredDeviceSerials() const
 {
@@ -293,36 +293,6 @@ QString ConfigStore::newToken()
     QRandomGenerator::system()->fillRange(reinterpret_cast<quint32 *>(bytes.data()), bytes.size() / 4);
 
     return QString::fromLatin1(bytes.toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals));
-}
-
-QJsonObject ConfigStore::normalize(const QJsonObject &input)
-{
-    QJsonObject merged = merge(defaults(), input);
-
-    // Las listas del usuario no se mezclan con las de fábrica: son solo del archivo.
-    for (const char *key : {"pages", "shortcuts", "rules"})
-        merged[QLatin1String(key)] = input.value(QLatin1String(key)).toArray();
-
-    merged[QStringLiteral("pages")] = normalizePages(merged.value(QStringLiteral("pages")).toArray());
-
-    const int port = merged.value(QStringLiteral("libreHardwareMonitorPort")).toInt(8085);
-
-    merged[QStringLiteral("libreHardwareMonitorPort")] = (port < 1 || port > 65535) ? 8085 : port;
-
-    QJsonObject lan = merged.value(QStringLiteral("lan")).toObject();
-
-    lan[QStringLiteral("enabled")] = lan.value(QStringLiteral("enabled")).toBool(false);
-    lan[QStringLiteral("port")] = qBound(1024, lan.value(QStringLiteral("port")).toInt(8766), 65535);
-
-    if (lan.value(QStringLiteral("token")).toString().trimmed().isEmpty())
-        lan[QStringLiteral("token")] = newToken();
-
-    if (lan.value(QStringLiteral("webhookToken")).toString().trimmed().isEmpty())
-        lan[QStringLiteral("webhookToken")] = newToken();
-
-    merged[QStringLiteral("lan")] = lan;
-
-    return merged;
 }
 
 void ConfigStore::persistGenerated()
@@ -357,38 +327,6 @@ void ConfigStore::persistGenerated()
         PHONEBOX_WARNING() << "no se pudo guardar" << path_;
     else
         stamp_ = 0;
-}
-
-void ConfigStore::refresh() const
-{
-    const QFileInfo info(path_);
-    const qint64 stamp = info.exists() ? info.lastModified().toMSecsSinceEpoch() : 0;
-
-    if (stamp == stamp_ && stamp != 0)
-        return;
-
-    // Sin archivo se siguen usando los ajustes por defecto (y los tokens ya generados).
-    if (!info.exists())
-        return;
-
-    QFile file(path_);
-
-    if (!file.open(QIODevice::ReadOnly))
-        return;
-
-    QJsonParseError error;
-    const QJsonDocument document = LooseJson::parse(file.readAll(), &error);
-
-    if (error.error != QJsonParseError::NoError || !document.isObject())
-    {
-        PHONEBOX_WARNING() << "no se pudo leer" << path_ << ":" << error.errorString();
-        stamp_ = stamp;
-
-        return;
-    }
-
-    config_ = normalize(document.object());
-    stamp_ = stamp;
 }
 
 QString ConfigStore::save(const QByteArray &json, const QString &expectedVersion)
@@ -616,4 +554,66 @@ bool ConfigStore::writeDefaultFile() const
         return false;
 
     return AppPaths::writePrivate(path_, source.readAll());
+}
+
+QJsonObject ConfigStore::normalize(const QJsonObject &input)
+{
+    QJsonObject merged = merge(defaults(), input);
+
+    // Las listas del usuario no se mezclan con las de fábrica: son solo del archivo.
+    for (const char *key : {"pages", "shortcuts", "rules"})
+        merged[QLatin1String(key)] = input.value(QLatin1String(key)).toArray();
+
+    merged[QStringLiteral("pages")] = normalizePages(merged.value(QStringLiteral("pages")).toArray());
+
+    const int port = merged.value(QStringLiteral("libreHardwareMonitorPort")).toInt(8085);
+
+    merged[QStringLiteral("libreHardwareMonitorPort")] = (port < 1 || port > 65535) ? 8085 : port;
+
+    QJsonObject lan = merged.value(QStringLiteral("lan")).toObject();
+
+    lan[QStringLiteral("enabled")] = lan.value(QStringLiteral("enabled")).toBool(false);
+    lan[QStringLiteral("port")] = qBound(1024, lan.value(QStringLiteral("port")).toInt(8766), 65535);
+
+    if (lan.value(QStringLiteral("token")).toString().trimmed().isEmpty())
+        lan[QStringLiteral("token")] = newToken();
+
+    if (lan.value(QStringLiteral("webhookToken")).toString().trimmed().isEmpty())
+        lan[QStringLiteral("webhookToken")] = newToken();
+
+    merged[QStringLiteral("lan")] = lan;
+
+    return merged;
+}
+
+void ConfigStore::refresh() const
+{
+    const QFileInfo info(path_);
+    const qint64 stamp = info.exists() ? info.lastModified().toMSecsSinceEpoch() : 0;
+
+    if (stamp == stamp_ && stamp != 0)
+        return;
+
+    // Sin archivo se siguen usando los ajustes por defecto (y los tokens ya generados).
+    if (!info.exists())
+        return;
+
+    QFile file(path_);
+
+    if (!file.open(QIODevice::ReadOnly))
+        return;
+
+    QJsonParseError error;
+    const QJsonDocument document = LooseJson::parse(file.readAll(), &error);
+
+    if (error.error != QJsonParseError::NoError || !document.isObject())
+    {
+        PHONEBOX_WARNING() << "no se pudo leer" << path_ << ":" << error.errorString();
+        stamp_ = stamp;
+
+        return;
+    }
+
+    config_ = normalize(document.object());
+    stamp_ = stamp;
 }

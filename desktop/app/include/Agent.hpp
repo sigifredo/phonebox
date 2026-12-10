@@ -33,12 +33,12 @@ class Agent : public QObject
     Q_OBJECT
 
 public:
-    /// @brief Puerto local por defecto (`--port` lo cambia).
-    static constexpr int DefaultPort = 8765;
-
     explicit Agent(int port, QObject *parent = nullptr);
 
     ~Agent() override;
+
+    /// @brief Puerto local por defecto (`--port` lo cambia).
+    static constexpr int DefaultPort = 8765;
 
     /// @brief El estado del bloque ADB, para la bandeja y para `/api/info`.
     const AdbReverse &adb() const;
@@ -76,10 +76,10 @@ private:
 
     QJsonObject catalog() const;
     void handle(const HttpRequest &request, HttpResponder responder);
+    QJsonObject info() const;
     HttpResponse route(const HttpRequest &request);
     HttpResponse runShortcut(const HttpRequest &request, const QString &id);
     QJsonObject stateJson(const QString &device) const;
-    QJsonObject info() const;
 };
 
 #endif

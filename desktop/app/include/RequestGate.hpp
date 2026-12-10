@@ -31,10 +31,10 @@ public:
     /// @brief @p lanPort es el puerto Wi-Fi, o 0 si el agente no abrió uno.
     RequestGate(int localPort, const QStringList &sameOrigins, UsbLink &usb, int lanPort, ConfigStore &config);
 
+    Decision check(const HttpRequest &request);
+
     /// @brief true si la petición entra por el puente del teléfono, que solo se alcanza por USB o Wi-Fi.
     static bool isBridgePath(const QString &path);
-
-    Decision check(const HttpRequest &request);
 
     int localPort() const;
 

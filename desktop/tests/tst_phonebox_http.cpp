@@ -54,6 +54,33 @@ private:
     }
 
 private slots:
+    void chunkedBodiesAreRefused()
+    {
+        HttpServer server(echo());
+
+        QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+
+        QSslSocket socket;
+
+        socket.connectToHost(QHostAddress::LocalHost, server.port());
+        QTRY_COMPARE(socket.state(), QAbstractSocket::ConnectedState);
+        QVERIFY(exchange(socket, "POST /x HTTP/1.1\r\nHost: x\r\nTransfer-Encoding: chunked\r\n\r\n").startsWith("HTTP/1.1 501"));
+    }
+
+    void keepAliveServesTwoRequests()
+    {
+        HttpServer server(echo());
+
+        QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+
+        QSslSocket socket;
+
+        socket.connectToHost(QHostAddress::LocalHost, server.port());
+        QTRY_COMPARE(socket.state(), QAbstractSocket::ConnectedState);
+        QVERIFY(exchange(socket, "GET /one HTTP/1.1\r\nHost: x\r\n\r\n").contains("/one"));
+        QVERIFY(exchange(socket, "GET /two HTTP/1.1\r\nHost: x\r\n\r\n").contains("/two"));
+    }
+
     void plainRequestWithQueryAndBody()
     {
         HttpServer server(echo());
@@ -71,60 +98,6 @@ private slots:
         QVERIFY(answer.contains("\"q\":\"a b!\""));
         QVERIFY(answer.contains("\"body\":\"abc\""));
         QVERIFY(answer.contains("\"tls\":false"));
-    }
-
-    void keepAliveServesTwoRequests()
-    {
-        HttpServer server(echo());
-
-        QVERIFY(server.listen(QHostAddress::LocalHost, 0));
-
-        QSslSocket socket;
-
-        socket.connectToHost(QHostAddress::LocalHost, server.port());
-        QTRY_COMPARE(socket.state(), QAbstractSocket::ConnectedState);
-        QVERIFY(exchange(socket, "GET /one HTTP/1.1\r\nHost: x\r\n\r\n").contains("/one"));
-        QVERIFY(exchange(socket, "GET /two HTTP/1.1\r\nHost: x\r\n\r\n").contains("/two"));
-    }
-
-    void chunkedBodiesAreRefused()
-    {
-        HttpServer server(echo());
-
-        QVERIFY(server.listen(QHostAddress::LocalHost, 0));
-
-        QSslSocket socket;
-
-        socket.connectToHost(QHostAddress::LocalHost, server.port());
-        QTRY_COMPARE(socket.state(), QAbstractSocket::ConnectedState);
-        QVERIFY(exchange(socket, "POST /x HTTP/1.1\r\nHost: x\r\nTransfer-Encoding: chunked\r\n\r\n").startsWith("HTTP/1.1 501"));
-    }
-
-    void tlsRequestAndStableFingerprint()
-    {
-        QTemporaryDir dir;
-        const TlsIdentity identity = TlsIdentity::loadOrCreate(dir.path());
-
-        QVERIFY(identity.isValid());
-        QCOMPARE(identity.fingerprint().size(), 64);
-        QCOMPARE(TlsIdentity::loadOrCreate(dir.path()).fingerprint(), identity.fingerprint());
-
-        const QSslConfiguration tls = identity.configuration();
-        HttpServer server(echo());
-
-        QVERIFY(server.listen(QHostAddress::LocalHost, 0, &tls));
-
-        QSslSocket socket;
-
-        socket.setPeerVerifyMode(QSslSocket::VerifyNone);
-        socket.connectToHostEncrypted(QStringLiteral("127.0.0.1"), server.port());
-        QTRY_VERIFY_WITH_TIMEOUT(socket.isEncrypted(), 3000);
-        QCOMPARE(QString::fromLatin1(socket.peerCertificate().digest(QCryptographicHash::Sha256).toHex()), identity.fingerprint());
-
-        const QByteArray answer = exchange(socket, "GET /api/state HTTP/1.1\r\nHost: x\r\n\r\n");
-
-        QVERIFY(answer.startsWith("HTTP/1.1 200 OK"));
-        QVERIFY(answer.contains("\"tls\":true"));
     }
 
     void streamKeepsWritingUntilTheClientLeaves()
@@ -155,6 +128,33 @@ private slots:
 
         socket.disconnectFromHost();
         QTRY_VERIFY(!kept.isOpen());
+    }
+
+    void tlsRequestAndStableFingerprint()
+    {
+        QTemporaryDir dir;
+        const TlsIdentity identity = TlsIdentity::loadOrCreate(dir.path());
+
+        QVERIFY(identity.isValid());
+        QCOMPARE(identity.fingerprint().size(), 64);
+        QCOMPARE(TlsIdentity::loadOrCreate(dir.path()).fingerprint(), identity.fingerprint());
+
+        const QSslConfiguration tls = identity.configuration();
+        HttpServer server(echo());
+
+        QVERIFY(server.listen(QHostAddress::LocalHost, 0, &tls));
+
+        QSslSocket socket;
+
+        socket.setPeerVerifyMode(QSslSocket::VerifyNone);
+        socket.connectToHostEncrypted(QStringLiteral("127.0.0.1"), server.port());
+        QTRY_VERIFY_WITH_TIMEOUT(socket.isEncrypted(), 3000);
+        QCOMPARE(QString::fromLatin1(socket.peerCertificate().digest(QCryptographicHash::Sha256).toHex()), identity.fingerprint());
+
+        const QByteArray answer = exchange(socket, "GET /api/state HTTP/1.1\r\nHost: x\r\n\r\n");
+
+        QVERIFY(answer.startsWith("HTTP/1.1 200 OK"));
+        QVERIFY(answer.contains("\"tls\":true"));
     }
 };
 

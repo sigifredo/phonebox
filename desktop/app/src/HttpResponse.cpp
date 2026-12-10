@@ -50,6 +50,8 @@ HttpResponse HttpResponse::json(const QJsonValue &value, int status)
     return bytes(body, QStringLiteral("application/json; charset=utf-8"), status);
 }
 
+HttpResponse HttpResponse::text(const QString &text, int status) { return bytes(text.toUtf8(), QStringLiteral("text/plain; charset=utf-8"), status); }
+
 QString HttpResponse::reason(int status)
 {
     switch (status)
@@ -86,5 +88,3 @@ QString HttpResponse::reason(int status)
         return QStringLiteral("Status");
     }
 }
-
-HttpResponse HttpResponse::text(const QString &text, int status) { return bytes(text.toUtf8(), QStringLiteral("text/plain; charset=utf-8"), status); }

@@ -29,7 +29,6 @@ class HttpResponder
 {
 public:
     HttpResponder() = default;
-
     explicit HttpResponder(HttpConnection *connection);
 
     /// @brief Empieza una respuesta `text/event-stream` que no termina.
@@ -66,11 +65,11 @@ class HttpConnection : public QObject
 public:
     using Handler = std::function<void(const HttpRequest &, HttpResponder)>;
 
+    HttpConnection(QTcpSocket *socket, bool tls, Handler handler, QObject *parent = nullptr);
+
     static constexpr int IdleMs = 30000;
     static constexpr int MaxBodyBytes = 32 * 1024 * 1024;
     static constexpr int MaxHeaderBytes = 16 * 1024;
-
-    HttpConnection(QTcpSocket *socket, bool tls, Handler handler, QObject *parent = nullptr);
 
     void beginStream();
 
@@ -78,17 +77,12 @@ public:
     void close();
 
     bool isStream() const;
-
     void send(const HttpResponse &response);
-
     void write(const QByteArray &data);
 
 signals:
     /// @brief El cliente se fue (o se cerró la conexión).
     void closed();
-
-private slots:
-    void onReadyRead();
 
 private:
     QByteArray buffer_;
@@ -96,12 +90,15 @@ private:
     bool closeAfter_ = false;
     Handler handler_;
     QTimer idle_;
-    bool stream_ = false;
     QTcpSocket *socket_;
+    bool stream_ = false;
     bool tls_;
 
     void parse();
     void reply(int status, const QString &message);
+
+private slots:
+    void onReadyRead();
 };
 
 #endif

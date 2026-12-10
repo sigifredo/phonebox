@@ -32,38 +32,38 @@ public:
         qint64 at = 0;
     };
 
-    /// @brief Eventos que se conservan; el resto se descarta empezando por los más viejos.
-    static constexpr int MaxEvents = 50;
-
     explicit PushStore(QObject *parent = nullptr);
 
-    /// @brief Guarda un evento y avisa con `emitted()` para que las conexiones vivas lo entreguen enseguida.
-    Event publish(const QString &kind, const QJsonValue &data = {});
-
-    /// @brief Eventos después de @p seq y de menos de un minuto (un teléfono que estuvo ausente no recibe una avalancha).
-    QList<Event> since(qint64 seq) const;
-
-    /// @brief Número del último evento: un teléfono recién iniciado no repite los avisos viejos.
-    qint64 seq() const;
-
-    /// @brief Cambia cada vez que un valor empujado cambia o vence.
-    qint64 version() const;
-
-    /// @brief Si el teléfono que mandó @p device (X-PhoneBox-Device) recibe @p event. Un `goto` con lista de `devices` solo llega a esos.
-    static bool reaches(const Event &event, const QString &device);
+    /// @brief Eventos que se conservan; el resto se descarta empezando por los más viejos.
+    static constexpr int MaxEvents = 50;
 
     /// @brief Los ids de `?device=` que parecen los que mandan los teléfonos (letras y dígitos, hasta 32), sin repetir.
     static QStringList deviceIds(const QStringList &values);
 
+    /// @brief Guarda un evento y avisa con `emitted()` para que las conexiones vivas lo entreguen enseguida.
+    Event publish(const QString &kind, const QJsonValue &data = {});
+
+    /// @brief Si el teléfono que mandó @p device (X-PhoneBox-Device) recibe @p event. Un `goto` con lista de `devices` solo llega a esos.
+    static bool reaches(const Event &event, const QString &device);
+
+    /// @brief Número del último evento: un teléfono recién iniciado no repite los avisos viejos.
+    qint64 seq() const;
+
+    /// @brief Eventos después de @p seq y de menos de un minuto (un teléfono que estuvo ausente no recibe una avalancha).
+    QList<Event> since(qint64 seq) const;
+
     static QJsonObject toJson(const Event &event);
+
+    /// @brief Cambia cada vez que un valor empujado cambia o vence.
+    qint64 version() const;
 
 signals:
     /// @brief Se guardó un evento.
     void emitted();
 
 private:
-    mutable QMutex lock_;
     QList<Event> events_;
+    mutable QMutex lock_;
     qint64 seq_ = 0;
     qint64 version_ = 0;
 };
