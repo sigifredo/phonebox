@@ -49,6 +49,8 @@ RequestGate::Decision RequestGate::check(const HttpRequest &request)
     return {};
 }
 
+int RequestGate::localPort() const { return localPort_; }
+
 bool RequestGate::isBridgePath(const QString &path) { return Lan::underPath(path, QStringLiteral("/api/bridge")) && path.compare(QStringLiteral("/api/bridge/notification/test"), Qt::CaseInsensitive) != 0; }
 
 bool RequestGate::phoneAllowed(int port, bool isTls, const QString &method, const QString &path, const QString &origin, const QString &authorization) const

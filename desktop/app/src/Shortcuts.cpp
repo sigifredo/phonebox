@@ -17,8 +17,8 @@
 #include <QUrl>
 
 #define CLASS_NAME "Shortcuts"
-#define PHONEBOX_INFO() qInfo() << "[" CLASS_NAME "]"
-#define PHONEBOX_WARNING() qWarning() << "[" CLASS_NAME "]"
+#define PHONEBOX_INFO() qInfo().noquote() << "[" CLASS_NAME "]"
+#define PHONEBOX_WARNING() qWarning().noquote() << "[" CLASS_NAME "]"
 
 namespace
 {

@@ -1,0 +1,85 @@
+
+
+#ifndef AGENT_HPP
+#define AGENT_HPP
+
+// own
+#include <AdbReverse.hpp>
+#include <ConfigStore.hpp>
+#include <EventStream.hpp>
+#include <HttpServer.hpp>
+#include <PushStore.hpp>
+#include <RequestGate.hpp>
+#include <SystemMonitor.hpp>
+#include <TlsIdentity.hpp>
+#include <UsbLink.hpp>
+
+// qt
+#include <QJsonObject>
+#include <QObject>
+
+// std
+#include <memory>
+
+/**
+ * @brief El agente: tres servidores (local, USB y Wi-Fi), las rutas del panel y los monitores que las alimentan.
+ *
+ * - Local, en 127.0.0.1 y sin TLS: los ajustes, los hooks y los webhooks.
+ * - USB, en un puerto libre de la interfaz local con TLS: el destino de `adb reverse`; exige la clave de la app del teléfono.
+ * - Wi-Fi, en 0.0.0.0 con TLS y solo si `lan.enabled`.
+ */
+class Agent : public QObject
+{
+    Q_OBJECT
+
+public:
+    /// @brief Puerto local por defecto (`--port` lo cambia).
+    static constexpr int DefaultPort = 8765;
+
+    explicit Agent(int port, QObject *parent = nullptr);
+
+    ~Agent() override;
+
+    /// @brief El estado del bloque ADB, para la bandeja y para `/api/info`.
+    const AdbReverse &adb() const;
+
+    ConfigStore &config();
+
+    /// @brief true si hay un teléfono: por USB, o un flujo abierto en los últimos segundos (también Wi-Fi).
+    bool phoneConnected() const;
+
+    int port() const;
+
+    /// @brief Abre los puertos y arranca los monitores. Devuelve el motivo del fallo, o vacío.
+    QString start();
+
+    /// @brief Quita las reglas de adb y cierra los servidores.
+    void stop();
+
+    /// @brief `USB`, `Wi-Fi` o vacío si no hay teléfono.
+    QString via() const;
+
+private:
+    std::unique_ptr<AdbReverse> adb_;
+    ConfigStore config_;
+    std::unique_ptr<RequestGate> gate_;
+    TlsIdentity identity_;
+    int lanPort_ = 0;
+    std::unique_ptr<HttpServer> local_;
+    SystemMonitor monitor_;
+    qint64 phoneSeenAt_ = 0;
+    int port_;
+    PushStore push_;
+    std::unique_ptr<UsbLink> usb_;
+    std::unique_ptr<HttpServer> usbServer_;
+    std::unique_ptr<HttpServer> wifi_;
+
+    QJsonObject catalog() const;
+    void handle(const HttpRequest &request, HttpResponder responder);
+    HttpResponse route(const HttpRequest &request);
+    HttpResponse runShortcut(const HttpRequest &request, const QString &id);
+    QJsonObject stateJson(const QString &device) const;
+    QJsonObject info() const;
+};
+
+#endif

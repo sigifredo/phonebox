@@ -19,6 +19,12 @@ void HttpResponder::beginStream()
         connection_->beginStream();
 }
 
+void HttpResponder::close()
+{
+    if (connection_)
+        connection_->close();
+}
+
 HttpConnection *HttpResponder::connection() const { return connection_; }
 
 bool HttpResponder::isOpen() const { return connection_ != nullptr; }

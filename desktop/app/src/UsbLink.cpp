@@ -7,7 +7,6 @@
 // qt
 #include <QMutexLocker>
 #include <QRegularExpression>
-#include <QTcpServer>
 
 const QString UsbLink::KeyUri = QStringLiteral("content://net.oxog.phonebox.deskpanel.usb/key");
 const QString UsbLink::Package = QStringLiteral("net.oxog.phonebox.deskpanel");
@@ -52,16 +51,6 @@ void UsbLink::forget(const QString &serial)
     QMutexLocker locker(&lock_);
 
     keys_.remove(serial);
-}
-
-int UsbLink::freeLoopbackPort()
-{
-    QTcpServer probe;
-
-    if (!probe.listen(QHostAddress::LocalHost, 0))
-        return 0;
-
-    return probe.serverPort();
 }
 
 bool UsbLink::hasKey(const QString &serial) const

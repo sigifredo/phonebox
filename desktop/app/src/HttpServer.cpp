@@ -8,7 +8,7 @@
 #include <QSslSocket>
 
 #define CLASS_NAME "HttpServer"
-#define PHONEBOX_WARNING() qWarning() << "[" CLASS_NAME "]"
+#define PHONEBOX_WARNING() qWarning().noquote() << "[" CLASS_NAME "]"
 
 HttpServer::HttpServer(HttpConnection::Handler handler, QObject *parent)
     : QObject(parent)

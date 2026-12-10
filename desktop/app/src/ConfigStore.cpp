@@ -18,7 +18,7 @@
 #include <QSet>
 
 #define CLASS_NAME "ConfigStore"
-#define PHONEBOX_WARNING() qWarning() << "[" CLASS_NAME "]"
+#define PHONEBOX_WARNING() qWarning().noquote() << "[" CLASS_NAME "]"
 
 namespace
 {

@@ -36,6 +36,8 @@ public:
 
     Decision check(const HttpRequest &request);
 
+    int localPort() const;
+
     /// @brief true mientras una petición con esta clave en este puerto puede llegar a una ruta del teléfono. Un flujo abierto lo pregunta de nuevo.
     bool phoneAllowed(int port, bool isTls, const QString &method, const QString &path, const QString &origin, const QString &authorization) const;
 

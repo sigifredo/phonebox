@@ -35,6 +35,9 @@ public:
     /// @brief Empieza una respuesta `text/event-stream` que no termina.
     void beginStream();
 
+    /// @brief Cierra la conexión.
+    void close();
+
     /// @brief La conexión, o nulo si ya se cerró.
     HttpConnection *connection() const;
 
@@ -71,6 +74,9 @@ public:
 
     void beginStream();
 
+    /// @brief Cierra la conexión y avisa con `closed()`.
+    void close();
+
     bool isStream() const;
 
     void send(const HttpResponse &response);
@@ -94,7 +100,6 @@ private:
     QTcpSocket *socket_;
     bool tls_;
 
-    void close();
     void parse();
     void reply(int status, const QString &message);
 };

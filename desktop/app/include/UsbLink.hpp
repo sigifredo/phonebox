@@ -38,9 +38,6 @@ public:
     /// @brief Qué puede usar el teléfono por USB: las rutas de Wi-Fi, sus datos de emparejamiento y el proxy de feeds.
     static bool allowed(const QString &method, const QString &path);
 
-    /// @brief Un puerto libre de la interfaz local.
-    static int freeLoopbackPort();
-
     /// @brief true si `dumpsys package` lista el proveedor de claves como el de la app (otra app pudo quitarle el nombre).
     static bool ownsKeyProvider(const QString &dumpsys);
 
