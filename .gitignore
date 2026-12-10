@@ -3,6 +3,8 @@ bin/
 obj/
 .vs/
 *.user
+tmp/
+build/
 
 # Android / Gradle
 android/.gradle/
