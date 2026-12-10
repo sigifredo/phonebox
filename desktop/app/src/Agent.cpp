@@ -3,6 +3,7 @@
 // own
 #include <Agent.hpp>
 #include <AppPaths.hpp>
+#include <FeedProxy.hpp>
 #include <Lan.hpp>
 #include <LooseJson.hpp>
 #include <Shortcuts.hpp>
@@ -163,6 +164,14 @@ void Agent::handle(const HttpRequest &request, HttpResponder responder)
     if (routed.method == QLatin1String("GET") && Lan::underPath(routed.path, QStringLiteral("/api/stream")))
     {
         new EventStream(routed, responder, push_, *gate_, [this](const QString &device) { return stateJson(device); }, this);
+
+        return;
+    }
+
+    // El proxy de feeds espera a la red: responde cuando termina, sin bloquear al resto.
+    if (routed.method == QLatin1String("GET") && routed.path.compare(QStringLiteral("/api/proxy"), Qt::CaseInsensitive) == 0)
+    {
+        FeedProxy::fetch(routed.queryValue(QStringLiteral("url")), [responder](HttpResponse response) mutable { responder.send(response); }, this);
 
         return;
     }
