@@ -58,6 +58,8 @@ tools/ui-tests/test-results/
 
 *.log
 *.txt
+!desktop/CMakeLists.txt
+!desktop/**/CMakeLists.txt
 # Python bytecode
 __pycache__/
 *.pyc
