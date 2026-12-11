@@ -23,9 +23,11 @@ add_library(phonebox-app STATIC
     include/ClaudeHook.hpp
     include/ClipboardBridge.hpp
     include/ClipboardHistory.hpp
+    include/CodexHook.hpp
     include/CommandLine.hpp
     include/ConfigStore.hpp
     include/ConnectionPage.hpp
+    include/CursorHook.hpp
     include/DesktopProbes.hpp
     include/DisplayPage.hpp
     include/EventStream.hpp
@@ -58,6 +60,7 @@ add_library(phonebox-app STATIC
     include/PcApi.hpp
     include/PhoneBattery.hpp
     include/PhoneRegistry.hpp
+    include/PiHook.hpp
     include/PrivacyMonitor.hpp
     include/ProcessList.hpp
     include/PushStore.hpp
@@ -83,6 +86,7 @@ add_library(phonebox-app STATIC
     include/WebhookApi.hpp
     include/WebhookBody.hpp
     include/WidgetCatalog.hpp
+    include/WorkBuddyHook.hpp
     src/AdbClient.cpp
     src/AdbReverse.cpp
     src/Agent.cpp
@@ -103,9 +107,11 @@ add_library(phonebox-app STATIC
     src/ClaudeHook.cpp
     src/ClipboardBridge.cpp
     src/ClipboardHistory.cpp
+    src/CodexHook.cpp
     src/CommandLine.cpp
     src/ConfigStore.cpp
     src/ConnectionPage.cpp
+    src/CursorHook.cpp
     src/DesktopProbes.cpp
     src/DisplayPage.cpp
     src/EventStream.cpp
@@ -137,6 +143,7 @@ add_library(phonebox-app STATIC
     src/PcApi.cpp
     src/PhoneBattery.cpp
     src/PhoneRegistry.cpp
+    src/PiHook.cpp
     src/PrivacyMonitor.cpp
     src/ProcessList.cpp
     src/PushStore.cpp
@@ -160,6 +167,7 @@ add_library(phonebox-app STATIC
     src/WakeOnLan.cpp
     src/WebhookApi.cpp
     src/WebhookBody.cpp
+    src/WorkBuddyHook.cpp
     src/WidgetCatalog.cpp
 )
 

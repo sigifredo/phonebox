@@ -95,8 +95,11 @@ exit 0
 
         adb.start();
         QTRY_VERIFY_WITH_TIMEOUT(adb.status().contains(QStringLiteral("adb no encontrado")) || !adb.adbPath().isEmpty(), 5000);
+        // Con un adb real en otro sitio (el SDK de Android) y un teléfono conectado sí conecta: solo se exige no conectar cuando de verdad no se encontró.
+        if (adb.adbPath().isEmpty())
+            QVERIFY(!adb.connected());
+
         adb.stop();
-        QVERIFY(!adb.connected());
     }
 };
 

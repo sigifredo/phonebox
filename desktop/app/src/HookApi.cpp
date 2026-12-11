@@ -2,11 +2,16 @@
 
 // own
 #include <ClaudeHook.hpp>
+#include <CodexHook.hpp>
+#include <CursorHook.hpp>
 #include <HookApi.hpp>
 #include <Lan.hpp>
+#include <PiHook.hpp>
+#include <WorkBuddyHook.hpp>
 
 // qt
 #include <QDateTime>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QPointer>
@@ -91,6 +96,109 @@ bool HookApi::handle(const HttpRequest &request, HttpResponder responder, Contex
         const QString error = ClaudeHook::configure(request.method == QLatin1String("POST"), context.port, ClaudeHook::settingsFrom(context.config.get()).timeoutSec, context.settingsPath);
 
         responder.send(error.isEmpty() ? HttpResponse::empty(200) : HttpResponse::json(QJsonObject{{"error", error}}, 400));
+
+        return true;
+    }
+
+    // Los demás agentes: su gancho de permisos espera al teléfono igual que el de Claude Code.
+    if (request.method == QLatin1String("POST") && path.startsWith(QStringLiteral("/api/hooks/"), Qt::CaseInsensitive))
+    {
+        const QJsonObject input = QJsonDocument::fromJson(request.body).object();
+        const ClaudeHook::Settings settings = ClaudeHook::settingsFrom(context.config.get());
+        ClaudeHook::Environment environment{context.approvals, context.idleSeconds, context.phoneConnected};
+        const auto output = [responder](const QJsonObject &value) { reply(responder, value); };
+        QString id;
+
+        if (path.compare(QLatin1String(CodexHook::Endpoint), Qt::CaseInsensitive) == 0)
+            id = CodexHook::handle(input, settings, environment, output);
+        else if (path.compare(QLatin1String(CursorHook::Endpoint), Qt::CaseInsensitive) == 0)
+            id = CursorHook::handle(input, settings, environment, output);
+        else if (path.compare(QLatin1String(PiHook::Endpoint), Qt::CaseInsensitive) == 0)
+            id = PiHook::handle(input, settings, environment, output);
+        else if (path.compare(QLatin1String(WorkBuddyHook::Endpoint), Qt::CaseInsensitive) == 0)
+            id = WorkBuddyHook::handle(input, settings, context.config, environment, output);
+        else
+            return false;
+
+        cancelOnClose(responder, context.approvals, id);
+
+        return true;
+    }
+
+    // Instalar y quitar los ganchos de cada agente, y si están puestos.
+    const int timeout = ClaudeHook::settingsFrom(context.config.get()).timeoutSec;
+    const bool install = request.method == QLatin1String("POST");
+    const bool change = install || request.method == QLatin1String("DELETE");
+    const auto done = [&responder](const QString &error) { responder.send(error.isEmpty() ? HttpResponse::empty(200) : HttpResponse::json(QJsonObject{{"error", error}}, 400)); };
+
+    if (isRoute(request, "GET", "/api/codex/hook"))
+    {
+        responder.send(HttpResponse::json(QJsonObject{{"installed", CodexHook::installed()}, {"path", CodexHook::hooksPath()}}));
+
+        return true;
+    }
+
+    if (change && path.compare(QStringLiteral("/api/codex/hook"), Qt::CaseInsensitive) == 0)
+    {
+        done(CodexHook::configure(install, context.port, timeout));
+
+        return true;
+    }
+
+    if (isRoute(request, "GET", "/api/cursor/hook"))
+    {
+        const QString file = CursorHook::hooksPath();
+        const bool any = CursorHook::installedAny(file);
+
+        responder.send(HttpResponse::json(QJsonObject{{"installed", any}, {"paths", QJsonArray{QJsonObject{{"path", file}, {"installed", any}, {"complete", CursorHook::installed(file)}, {"running", true}}}}}));
+
+        return true;
+    }
+
+    if (change && path.compare(QStringLiteral("/api/cursor/hook"), Qt::CaseInsensitive) == 0)
+    {
+        done(CursorHook::configure(install, context.port, timeout, CursorHook::hooksPath()));
+
+        return true;
+    }
+
+    if (isRoute(request, "GET", "/api/pi/hook"))
+    {
+        QJsonArray paths;
+        QString shown;
+        bool any = false;
+
+        for (const PiHook::Target &t : PiHook::targets())
+        {
+            paths.append(QJsonObject{{"label", t.label}, {"path", t.path}, {"exists", t.exists}, {"installed", t.installed}});
+            any |= t.installed;
+
+            if (shown.isEmpty() || (t.installed && !any))
+                shown = t.path;
+        }
+
+        responder.send(HttpResponse::json(QJsonObject{{"installed", any}, {"path", shown}, {"paths", paths}}));
+
+        return true;
+    }
+
+    if (change && path.compare(QStringLiteral("/api/pi/hook"), Qt::CaseInsensitive) == 0)
+    {
+        done(PiHook::configureAll(install, context.port, timeout));
+
+        return true;
+    }
+
+    if (isRoute(request, "GET", "/api/workbuddy/hook"))
+    {
+        responder.send(HttpResponse::json(QJsonObject{{"installed", WorkBuddyHook::installed()}, {"path", WorkBuddyHook::settingsPath()}}));
+
+        return true;
+    }
+
+    if (change && path.compare(QStringLiteral("/api/workbuddy/hook"), Qt::CaseInsensitive) == 0)
+    {
+        done(WorkBuddyHook::configure(install, context.port, timeout));
 
         return true;
     }

@@ -3,6 +3,9 @@
 // own
 #include <ApprovalStore.hpp>
 #include <ClaudeHook.hpp>
+#include <CodexHook.hpp>
+#include <CursorHook.hpp>
+#include <PiHook.hpp>
 #include <PushStore.hpp>
 
 // qt
@@ -64,6 +67,66 @@ private slots:
         QVERIFY(store.decide(QStringLiteral("w"), QStringLiteral("always"), {}, now + 6000));
     }
 
+    void answerableQuestions()
+    {
+        const auto parse = [](const char *json) { return QJsonDocument::fromJson(json).object(); };
+        const auto one = ClaudeHook::answerableQuestion(parse(R"J({"questions":[{"question":"Which?","header":"H","options":[{"label":"A","description":"a"},{"label":"B"}]}]})J"));
+
+        QVERIFY(one.has_value());
+        QCOMPARE(one->options.size(), 2);
+        QCOMPARE(one->options[0].value, QStringLiteral("A"));
+        // dos preguntas, multiselección, opciones repetidas o un campo desconocido: se queda como texto
+        QVERIFY(!ClaudeHook::answerableQuestion(parse(R"J({"questions":[{"question":"a","options":[{"label":"A"}]},{"question":"b","options":[{"label":"A"}]}]})J")));
+        QVERIFY(!ClaudeHook::answerableQuestion(parse(R"J({"questions":[{"question":"a","multiSelect":true,"options":[{"label":"A"}]}]})J")));
+        QVERIFY(!ClaudeHook::answerableQuestion(parse(R"J({"questions":[{"question":"a","options":[{"label":"A"},{"label":"A"}]}]})J")));
+        QVERIFY(!ClaudeHook::answerableQuestion(parse(R"J({"questions":[{"question":"a","extra":1,"options":[{"label":"A"}]}]})J")));
+    }
+
+    void cursorAndCodexInstall()
+    {
+        QTemporaryDir dir;
+        const QString cursor = dir.filePath(QStringLiteral("hooks.json"));
+        const QString codex = dir.filePath(QStringLiteral("codex.json"));
+
+        QCOMPARE(CursorHook::configure(true, 8765, 90, cursor), QString());
+        QVERIFY(CursorHook::installed(cursor));
+        QCOMPARE(CursorHook::configure(true, 8765, 90, cursor), QString());
+
+        QFile file(cursor);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const QJsonObject root = QJsonDocument::fromJson(file.readAll()).object();
+
+        QCOMPARE(root.value(QStringLiteral("version")).toInt(), 1);
+        QCOMPARE(root.value(QStringLiteral("hooks")).toObject().value(QStringLiteral("beforeShellExecution")).toArray().size(), 1);
+        QCOMPARE(CursorHook::configure(false, 8765, 90, cursor), QString());
+        QVERIFY(!CursorHook::installedAny(cursor));
+
+        QCOMPARE(ClaudeHook::configure(true, 8765, 90, codex, QLatin1String(CodexHook::Endpoint)), QString());
+        QVERIFY(ClaudeHook::installed(codex, QLatin1String(CodexHook::Endpoint)));
+        // el gancho de Codex no pone los de retirada ni el de respuesta
+        QVERIFY(!ClaudeHook::installed(codex));
+        QFile codexFile(codex);
+        QVERIFY(codexFile.open(QIODevice::ReadOnly));
+        QVERIFY(!QJsonDocument::fromJson(codexFile.readAll()).object().value(QStringLiteral("hooks")).toObject().contains(QStringLiteral("Stop")));
+    }
+
+    void cursorRequestAndOutput()
+    {
+        const QJsonObject shell = CursorHook::toPermissionRequest(QJsonDocument::fromJson(R"J({"hook_event_name":"beforeShellExecution","command":"ls","conversation_id":"c1","workspace_roots":["/w/p"]})J").object());
+
+        QCOMPARE(shell.value(QStringLiteral("tool_name")).toString(), QStringLiteral("Bash"));
+        QCOMPARE(shell.value(QStringLiteral("cwd")).toString(), QStringLiteral("/w/p"));
+        QCOMPARE(shell.value(QStringLiteral("session_id")).toString(), QStringLiteral("c1"));
+
+        const QJsonObject mcp = CursorHook::toPermissionRequest(QJsonDocument::fromJson(R"J({"hook_event_name":"beforeMCPExecution","mcp_server_name":"gh","tool_name":"push","tool_input":{"a":1}})J").object());
+
+        QCOMPARE(mcp.value(QStringLiteral("tool_name")).toString(), QStringLiteral("mcp__gh__push"));
+        QCOMPARE(mcp.value(QStringLiteral("tool_input")).toObject().value(QStringLiteral("a")).toInt(), 1);
+        QVERIFY(CursorHook::toPermissionRequest(QJsonDocument::fromJson(R"J({"hook_event_name":"other"})J").object()).isEmpty());
+        QCOMPARE(CursorHook::output(QStringLiteral("deny")).value(QStringLiteral("permission")).toString(), QStringLiteral("deny"));
+        QVERIFY(CursorHook::output({}).isEmpty());
+    }
+
     void expires()
     {
         PushStore push;
@@ -79,7 +142,7 @@ private slots:
     {
         ClaudeHook::Settings settings;
         ApprovalStore::Approval approval;
-        const QJsonObject input = QJsonDocument::fromJson(R"({"tool_name":"Bash","tool_input":{"command":"ls -la"},"cwd":"/home/u/proj/","session_id":"s9"})").object();
+        const QJsonObject input = QJsonDocument::fromJson(R"J({"tool_name":"Bash","tool_input":{"command":"ls -la"},"cwd":"/home/u/proj/","session_id":"s9"})J").object();
 
         QVERIFY(ClaudeHook::card(input, settings, approval));
         QCOMPARE(approval.tool, QStringLiteral("Run a command"));
@@ -98,7 +161,7 @@ private slots:
 
         QFile file(path);
         QVERIFY(file.open(QIODevice::WriteOnly));
-        file.write(R"({"theme":"dark","hooks":{"PostToolUse":[{"matcher":"Edit","hooks":[{"type":"command","command":"echo mine"}]}]}})");
+        file.write(R"J({"theme":"dark","hooks":{"PostToolUse":[{"matcher":"Edit","hooks":[{"type":"command","command":"echo mine"}]}]}})J");
         file.close();
 
         QVERIFY(!ClaudeHook::installed(path));
@@ -120,6 +183,15 @@ private slots:
         const QJsonObject after = QJsonDocument::fromJson(file.readAll()).object();
         QCOMPARE(after.value(QStringLiteral("hooks")).toObject().value(QStringLiteral("PostToolUse")).toArray().size(), 1);
         QVERIFY(!after.value(QStringLiteral("hooks")).toObject().contains(QStringLiteral("PermissionRequest")));
+    }
+
+    void piExtension()
+    {
+        const QString text = PiHook::extensionText(8765, 90, QStringLiteral("Pi"));
+
+        QVERIFY(text.startsWith(QLatin1String(PiHook::Marker)));
+        QVERIFY(text.contains(QStringLiteral("http://127.0.0.1:8765/api/hooks/pi/permission")));
+        QVERIFY(text.contains(QStringLiteral("const PHONEBOX_TIMEOUT_MS = 95 * 1000;")));
     }
 
     void questionAcceptsOnlyItsOptions()

@@ -66,37 +66,11 @@ namespace
         return QStringLiteral("curl -s --noproxy 127.0.0.1 --max-time %1 -X POST http://127.0.0.1:%2%3 -H \"Content-Type: application/json\" --data-binary \"@-\"").arg(quick ? 3 : 3600).arg(port).arg(endpoint);
     }
 
-    bool isOurs(const QJsonValue &hook, const QString &endpoint)
-    {
-        const QString cmd = hook.toObject().value(QStringLiteral("command")).toString();
-        const QString host = QStringLiteral("127.0.0.1:");
-
-        for (qsizetype pos = cmd.indexOf(host); pos >= 0; pos = cmd.indexOf(host, pos + host.size()))
-        {
-            qsizetype i = pos + host.size();
-            const qsizetype digits = i;
-
-            while (i < cmd.size() && cmd[i].isDigit())
-                ++i;
-
-            // El endpoint debe terminar ahí: `/api/hooks/claude/permission-audit` es el gancho de otro.
-            if (i > digits && cmd.mid(i).startsWith(endpoint))
-            {
-                const qsizetype end = i + endpoint.size();
-
-                if (end == cmd.size() || !(cmd[end].isLetterOrNumber() || QStringLiteral("-_./~%").contains(cmd[end])))
-                    return true;
-            }
-        }
-
-        return false;
-    }
-
     bool has(const QJsonObject &hooks, const QString &event, const QString &endpoint)
     {
         for (const QJsonValue &group : hooks.value(event).toArray())
             for (const QJsonValue &hook : group.toObject().value(QStringLiteral("hooks")).toArray())
-                if (isOurs(hook, endpoint))
+                if (ClaudeHook::isOurs(hook, endpoint))
                     return true;
 
         return false;
@@ -117,7 +91,7 @@ namespace
             QJsonArray list;
 
             for (const QJsonValue &item : object.value(QStringLiteral("hooks")).toArray())
-                if (!isOurs(item, endpoint))
+                if (!ClaudeHook::isOurs(item, endpoint))
                     list.append(item);
 
             if (!group.isObject() || !object.contains(QStringLiteral("hooks")))
@@ -153,7 +127,74 @@ namespace
     }
 } // namespace
 
-bool ClaudeHook::card(const QJsonObject &input, const Settings &settings, ApprovalStore::Approval &out)
+std::optional<ClaudeHook::Question> ClaudeHook::answerableQuestion(const QJsonObject &toolInput)
+{
+    constexpr int MaxOptions = 10;
+    constexpr int MaxLabel = 200;
+    constexpr int MaxDescription = 1000;
+    const auto only = [](const QJsonObject &object, std::initializer_list<const char *> names) {
+        for (auto it = object.begin(); it != object.end(); ++it)
+        {
+            bool known = false;
+
+            for (const char *name : names)
+                known |= it.key() == QLatin1String(name);
+
+            if (!known)
+                return false;
+        }
+
+        return true;
+    };
+
+    if (!only(toolInput, {"questions"}) || !toolInput.value(QStringLiteral("questions")).isArray() || toolInput.value(QStringLiteral("questions")).toArray().size() != 1)
+        return std::nullopt;
+
+    const QJsonObject question = toolInput.value(QStringLiteral("questions")).toArray().at(0).toObject();
+    const QString text = question.value(QStringLiteral("question")).toString();
+
+    if (!only(question, {"question", "header", "options", "multiSelect"}) || text.isEmpty())
+        return std::nullopt;
+
+    if (question.contains(QStringLiteral("header")) && !question.value(QStringLiteral("header")).isString())
+        return std::nullopt;
+
+    if (question.contains(QStringLiteral("multiSelect")) && (!question.value(QStringLiteral("multiSelect")).isBool() || question.value(QStringLiteral("multiSelect")).toBool()))
+        return std::nullopt;
+
+    const QJsonArray options = question.value(QStringLiteral("options")).toArray();
+
+    if (!question.value(QStringLiteral("options")).isArray() || options.isEmpty() || options.size() > MaxOptions)
+        return std::nullopt;
+
+    Question result;
+
+    result.text = text;
+
+    for (const QJsonValue &value : options)
+    {
+        const QJsonObject option = value.toObject();
+        const QString label = option.value(QStringLiteral("label")).toString();
+        const QString description = option.value(QStringLiteral("description")).toString();
+
+        if (!value.isObject() || !only(option, {"label", "description"}) || label.isEmpty() || label.size() > MaxLabel || option.contains(QStringLiteral("description")) != option.value(QStringLiteral("description")).isString() || description.size() > MaxDescription)
+            return std::nullopt;
+
+        for (const ApprovalStore::Option &known : result.options)
+            if (known.value == label)
+                return std::nullopt;
+
+        result.options.append({description, label, label});
+    }
+
+    // El teléfono solo contesta una pregunta cuyo texto completo muestra (`questionDetail` corta uno más largo).
+    if (questionDetail(toolInput).size() > MaxQuestionDetail)
+        return std::nullopt;
+
+    return result;
+}
+
+bool ClaudeHook::card(const QJsonObject &input, const Settings &settings, ApprovalStore::Approval &out, const QString &source, int timeoutSec)
 {
     if (input.isEmpty())
         return false;
@@ -170,19 +211,19 @@ bool ClaudeHook::card(const QJsonObject &input, const Settings &settings, Approv
     out.cwd = cwd.size() <= 1000 ? cwd : QStringLiteral("…") + cwd.right(999);
     out.description = toolInput.value(QStringLiteral("description")).toString();
     out.detail = question ? questionDetail(toolInput) : detail(tool, toolInput);
-    out.expiresAt = now + qBound(10, settings.timeoutSec, 3600) * 1000LL;
+    out.expiresAt = now + qBound(10, timeoutSec < 0 ? settings.timeoutSec : timeoutSec, 3600) * 1000LL;
     out.highRisk = !question && isHighRisk(tool);
     out.id = ApprovalStore::newId();
     out.kind = question ? QStringLiteral("question") : QStringLiteral("permission");
     out.project = projectName(cwd);
     out.session = input.value(QStringLiteral("session_id")).toString();
-    out.source = Source;
+    out.source = source;
     out.tool = toolTitle(tool);
 
     return true;
 }
 
-QString ClaudeHook::configure(bool install, int port, int timeoutSec, const QString &path)
+QString ClaudeHook::configure(bool install, int port, int timeoutSec, const QString &path, const QString &endpoint)
 {
     QJsonObject root;
     QFile file(path);
@@ -222,15 +263,19 @@ QString ClaudeHook::configure(bool install, int port, int timeoutSec, const QStr
     if (hooks.contains(QStringLiteral("PermissionRequest")) && !hooks.value(QStringLiteral("PermissionRequest")).isArray())
         return QStringLiteral("\"hooks.PermissionRequest\" in settings.json is not a list");
 
-    configureEvent(hooks, QStringLiteral("PermissionRequest"), QLatin1String(Endpoint), install, hookEntry(port, QLatin1String(Endpoint), wait, false, false), true);
+    configureEvent(hooks, QStringLiteral("PermissionRequest"), endpoint, install, hookEntry(port, endpoint, wait, false, false), true);
 
-    // Los eventos que retiran una tarjeta: cortos (el agente contesta al momento) y sin bloquear nunca a Claude Code. «|| exit 0»: con el agente cerrado, curl
-    // falla tras cada herramienta y Claude Code lo mostraría como un error del gancho.
-    for (const char *event : {"PostToolUse", "Stop", "UserPromptSubmit"})
-        configureEvent(hooks, QLatin1String(event), QLatin1String(ContinuedEndpoint), install, hookEntry(port, QLatin1String(ContinuedEndpoint), 10, true, true), QLatin1String(event) == QLatin1String("PostToolUse"));
+    // Solo el gancho de Claude Code retira tarjetas y pone la de respuesta; los demás agentes (Codex, WorkBuddy) solo piden permisos.
+    if (endpoint == QLatin1String(Endpoint))
+    {
+        // Los eventos que retiran una tarjeta: cortos (el agente contesta al momento) y sin bloquear nunca a Claude Code. «|| exit 0»: con el agente cerrado, curl
+        // falla tras cada herramienta y Claude Code lo mostraría como un error del gancho.
+        for (const char *event : {"PostToolUse", "Stop", "UserPromptSubmit"})
+            configureEvent(hooks, QLatin1String(event), QLatin1String(ContinuedEndpoint), install, hookEntry(port, QLatin1String(ContinuedEndpoint), 10, true, true), QLatin1String(event) == QLatin1String("PostToolUse"));
 
-    // El gancho de respuesta espera lo que una tarjeta de permiso; se instala siempre, y con la opción apagada el agente contesta al momento.
-    configureEvent(hooks, QStringLiteral("Stop"), QLatin1String(StopEndpoint), install, hookEntry(port, QLatin1String(StopEndpoint), wait, false, true), false);
+        // El gancho de respuesta espera lo que una tarjeta de permiso; se instala siempre, y con la opción apagada el agente contesta al momento.
+        configureEvent(hooks, QStringLiteral("Stop"), QLatin1String(StopEndpoint), install, hookEntry(port, QLatin1String(StopEndpoint), wait, false, true), false);
+    }
 
     if (hooks.isEmpty())
         root.remove(QStringLiteral("hooks"));
@@ -268,6 +313,43 @@ int ClaudeHook::continued(const QJsonObject &input, ApprovalStore &approvals)
 
     // Mismo título y detalle que puso la tarjeta: no hay un id de solicitud con que compararlos.
     return approvals.withdraw(Source, session, toolTitle(tool), tool == QLatin1String("AskUserQuestion") ? questionDetail(toolInput) : detail(tool, toolInput));
+}
+
+QString ClaudeHook::decide(const QJsonObject &input, const Settings &settings, Environment &environment, const QString &source, int timeoutSec, Decision done)
+{
+    ApprovalStore::Approval approval;
+
+    if (!card(input, settings, approval, source, timeoutSec))
+    {
+        done({});
+
+        return {};
+    }
+
+    if (!environment.phoneConnected())
+    {
+        // Se dice en el registro: un permiso que nunca llega al teléfono es invisible si no.
+        PHONEBOX_INFO() << QStringLiteral("permiso de %1 dejado al equipo: no hay teléfono conectado").arg(source);
+        done({});
+
+        return {};
+    }
+
+    return environment.approvals.ask(approval, [done](const QString &decision) {
+        done(decision == QLatin1String("allow") || decision == QLatin1String("always") || decision == QLatin1String("deny") ? decision : QString());
+    });
+}
+
+QJsonObject ClaudeHook::decisionOutput(const QString &decision)
+{
+    // «always» (el «Permitir siempre» de otros agentes) no existe en Claude Code: permite una vez, como «allow».
+    if (decision == QLatin1String("allow") || decision == QLatin1String("always"))
+        return QJsonObject{{"hookSpecificOutput", QJsonObject{{"hookEventName", "PermissionRequest"}, {"decision", QJsonObject{{"behavior", "allow"}}}}}};
+
+    if (decision == QLatin1String("deny"))
+        return QJsonObject{{"hookSpecificOutput", QJsonObject{{"hookEventName", "PermissionRequest"}, {"decision", QJsonObject{{"behavior", "deny"}, {"message", "Denied from the PhoneBox panel."}}}}}};
+
+    return {};
 }
 
 QString ClaudeHook::detail(const QString &tool, const QJsonObject &toolInput)
@@ -309,7 +391,7 @@ QString ClaudeHook::detail(const QString &tool, const QJsonObject &toolInput)
     return text.size() > 3000 ? text.left(3000) + QStringLiteral("…") : text;
 }
 
-bool ClaudeHook::installed(const QString &path)
+bool ClaudeHook::installed(const QString &path, const QString &endpoint)
 {
     QFile file(path);
 
@@ -323,15 +405,25 @@ bool ClaudeHook::installed(const QString &path)
 
     const QJsonObject hooks = document.object().value(QStringLiteral("hooks")).toObject();
 
-    if (!has(hooks, QStringLiteral("PermissionRequest"), QLatin1String(Endpoint)))
+    if (!has(hooks, QStringLiteral("PermissionRequest"), endpoint))
         return false;
 
-    // Un evento del usuario con otra forma se respeta: cuenta como puesto.
+    if (endpoint != QLatin1String(Endpoint))
+        return true;
+
+    // Un evento del usuario con otra forma (no es una lista) se respeta y cuenta como puesto; uno ausente o con una lista sin el nuestro, no: así los ajustes
+    // ofrecen instalar otra vez, que agrega los ganchos que faltan.
+    const auto covered = [&hooks](const QString &event, const QString &ours) {
+        const QJsonValue value = hooks.value(event);
+
+        return (!value.isUndefined() && !value.isArray()) || has(hooks, event, ours);
+    };
+
     for (const char *event : {"PostToolUse", "Stop", "UserPromptSubmit"})
-        if (hooks.value(QLatin1String(event)).isArray() && !has(hooks, QLatin1String(event), QLatin1String(ContinuedEndpoint)))
+        if (!covered(QLatin1String(event), QLatin1String(ContinuedEndpoint)))
             return false;
 
-    return !hooks.value(QStringLiteral("Stop")).isArray() || has(hooks, QStringLiteral("Stop"), QLatin1String(StopEndpoint));
+    return covered(QStringLiteral("Stop"), QLatin1String(StopEndpoint));
 }
 
 bool ClaudeHook::isHighRisk(const QString &tool)
@@ -341,10 +433,34 @@ bool ClaudeHook::isHighRisk(const QString &tool)
     return !readOnly.contains(tool);
 }
 
+bool ClaudeHook::isOurs(const QJsonValue &hook, const QString &endpoint)
+{
+    const QString cmd = hook.toObject().value(QStringLiteral("command")).toString();
+    const QString host = QStringLiteral("127.0.0.1:");
+
+    for (qsizetype pos = cmd.indexOf(host); pos >= 0; pos = cmd.indexOf(host, pos + host.size()))
+    {
+        qsizetype i = pos + host.size();
+        const qsizetype digits = i;
+
+        while (i < cmd.size() && cmd[i].isDigit())
+            ++i;
+
+        // El endpoint debe terminar ahí: `/api/hooks/claude/permission-audit` es el gancho de otro.
+        if (i > digits && cmd.mid(i).startsWith(endpoint))
+        {
+            const qsizetype end = i + endpoint.size();
+
+            if (end == cmd.size() || !(cmd[end].isLetterOrNumber() || QStringLiteral("-_./~%").contains(cmd[end])))
+                return true;
+        }
+    }
+
+    return false;
+}
+
 QString ClaudeHook::permission(const QJsonObject &input, const Settings &settings, Environment &environment, Output output)
 {
-    ApprovalStore::Approval approval;
-
     if (!settings.phoneApprovals)
     {
         PHONEBOX_INFO() << "permiso de Claude Code dejado al equipo: «Preguntar en el teléfono» está apagado";
@@ -361,31 +477,64 @@ QString ClaudeHook::permission(const QJsonObject &input, const Settings &setting
         return {};
     }
 
-    if (!card(input, settings, approval))
+    const QJsonObject toolInput = input.value(QStringLiteral("tool_input")).toObject();
+
+    // Una pregunta de Claude Code con una forma clara se contesta en el teléfono, y la respuesta vuelve como `updatedInput.answers`. Va por su propio camino:
+    // un texto escrito como «deny» nunca se lee como una decisión.
+    if (settings.answerQuestions && input.value(QStringLiteral("tool_name")).toString() == QLatin1String("AskUserQuestion"))
     {
+        const std::optional<Question> question = answerableQuestion(toolInput);
+
+        if (!question)
+        {
+            PHONEBOX_INFO() << "pregunta de Claude Code mostrada como texto: no es una pregunta de opción única de la forma conocida";
+        }
+        else if (environment.phoneConnected())
+        {
+            ApprovalStore::Approval approval;
+
+            card(input, settings, approval);
+            approval.custom = settings.typedAnswers;
+            approval.options = question->options;
+
+            return environment.approvals.ask(approval, [output, toolInput, question](const QString &answer) {
+                if (answer.isEmpty())
+                {
+                    output({});
+
+                    return;
+                }
+
+                QJsonObject updated = toolInput;
+
+                updated[QStringLiteral("answers")] = QJsonObject{{question->text, answer}};
+                output(QJsonObject{{"hookSpecificOutput", QJsonObject{{"hookEventName", "PermissionRequest"}, {"decision", QJsonObject{{"behavior", "allow"}, {"updatedInput", updated}}}}}});
+            });
+        }
+    }
+
+    return decide(input, settings, environment, QStringLiteral("Claude Code"), -1, [output](const QString &decision) { output(decisionOutput(decision)); });
+}
+
+QString ClaudeHook::permissionFor(const QString &source, bool enabled, const QJsonObject &input, const Settings &settings, Environment &environment, Output output)
+{
+    if (!enabled)
+    {
+        PHONEBOX_INFO() << QStringLiteral("permiso de %1 dejado al equipo: «Preguntar en el teléfono» está apagado").arg(source);
         output({});
 
         return {};
     }
 
-    if (!environment.phoneConnected())
+    if (settings.onlyWhenAway && environment.idleSeconds() < 60)
     {
-        // Se dice en el registro: un permiso que nunca llega al teléfono es invisible si no.
-        PHONEBOX_INFO() << "permiso de Claude Code dejado al equipo: no hay teléfono conectado";
+        PHONEBOX_INFO() << QStringLiteral("permiso de %1 dejado al equipo: el equipo está en uso («Solo si estoy lejos»)").arg(source);
         output({});
 
         return {};
     }
 
-    return environment.approvals.ask(approval, [output](const QString &decision)
-    {
-        if (decision == QLatin1String("allow") || decision == QLatin1String("always"))
-            output(QJsonObject{{"hookSpecificOutput", QJsonObject{{"hookEventName", "PermissionRequest"}, {"decision", QJsonObject{{"behavior", "allow"}}}}}});
-        else if (decision == QLatin1String("deny"))
-            output(QJsonObject{{"hookSpecificOutput", QJsonObject{{"hookEventName", "PermissionRequest"}, {"decision", QJsonObject{{"behavior", "deny"}, {"message", "Denied from the PhoneBox panel."}}}}}});
-        else
-            output({});
-    });
+    return decide(input, settings, environment, source, -1, [output](const QString &decision) { output(decisionOutput(decision)); });
 }
 
 QString ClaudeHook::questionDetail(const QJsonObject &toolInput)
@@ -430,6 +579,12 @@ ClaudeHook::Settings ClaudeHook::settingsFrom(const QJsonObject &config)
     const QJsonObject claude = config.value(QStringLiteral("claude")).toObject();
     Settings settings;
 
+    settings.answerQuestions = claude.value(QStringLiteral("answerQuestions")).toBool(false);
+    settings.cursorApprovals = config.value(QStringLiteral("cursor")).toObject().value(QStringLiteral("phoneApprovals")).toBool(false);
+    settings.gentleShellApprovals = config.value(QStringLiteral("gentleShell")).toObject().value(QStringLiteral("phoneApprovals")).toBool(false);
+    settings.piApprovals = config.value(QStringLiteral("pi")).toObject().value(QStringLiteral("phoneApprovals")).toBool(false);
+    settings.typedAnswers = claude.value(QStringLiteral("typedAnswers")).toBool(false);
+    settings.workBuddyApprovals = config.value(QStringLiteral("workBuddy")).toObject().value(QStringLiteral("phoneApprovals")).toBool(false);
     settings.onlyWhenAway = claude.value(QStringLiteral("onlyWhenAway")).toBool(false);
     settings.phoneApprovals = claude.value(QStringLiteral("phoneApprovals")).toBool(true);
     settings.replyOnStop = claude.value(QStringLiteral("replyOnStop")).toBool(false);
