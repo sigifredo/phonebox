@@ -2,6 +2,7 @@
 
 // own
 #include <ChargeGuard.hpp>
+#include <HomeAssistantSwitch.hpp>
 
 // qt
 #include <QDateTime>
@@ -14,6 +15,9 @@ ChargeGuard::ChargeGuard(Hooks hooks, QObject *parent)
     : QObject(parent)
     , hooks_(std::move(hooks))
 {
+    if (!hooks_.homeAssistant)
+        hooks_.homeAssistant = [](const QString &, bool) { return QStringLiteral("Home Assistant is not set up"); };
+
     if (!hooks_.clock)
         hooks_.clock = [] { return QDateTime::currentMSecsSinceEpoch(); };
 
@@ -83,7 +87,9 @@ QString ChargeGuard::switchCore(const QJsonObject &charge, const QString &action
     }
     else
     {
-        error = QStringLiteral("Home Assistant arrives in a later stage: use two shortcuts for now");
+        const QString entity = charge.value(QStringLiteral("entity")).toString().trimmed();
+
+        error = entity.isEmpty() ? QStringLiteral("no Home Assistant entity set") : hooks_.homeAssistant(entity, action == QLatin1String("on"));
     }
 
     // Un «encender» que falla deja el enchufe apagado: se conserva el estado viejo para volver a pedirlo en la siguiente vuelta.

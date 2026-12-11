@@ -172,11 +172,30 @@ HttpResponse PcApi::handle(const HttpRequest &request, Context &context, bool &h
         return HttpResponse::json(context.processes.list(qBound(1, ok ? top : 40, 200)));
     }
 
+    // Tiempo de uso: el agente de referencia solo lo registra en Windows; en el resto el widget lo dice (si el widget está en una página activa).
+    if (get && path == QLatin1String("/api/computer-time"))
+    {
+        if (context.config.widgets(QStringLiteral("computer-time")).isEmpty())
+            return HttpResponse::json(QJsonObject{{"error", QStringLiteral("this Computer time widget isn't on an enabled page of this phone")}}, 404);
+
+        return HttpResponse::json(QJsonObject{{"supported", false}, {"enabled", false}});
+    }
+
+    if (get && path == QLatin1String("/api/computer-time/apps"))
+        return HttpResponse::json(QJsonObject{{"apps", QJsonArray()}});
+
+    if (post && path == QLatin1String("/api/computer-time/clear"))
+        return HttpResponse::json(QJsonObject{{"ok", true}});
+
     if (get && path == QLatin1String("/api/procs/detail"))
         return HttpResponse::json(context.processes.detail(request.queryValue(QStringLiteral("name"))));
 
     if (get && path == QLatin1String("/api/procs/icon"))
-        return HttpResponse::error(404, QStringLiteral("not found"));
+    {
+        const QByteArray png = context.apps.iconForProcess(request.queryValue(QStringLiteral("name")));
+
+        return png.isEmpty() ? HttpResponse::error(404, QStringLiteral("not found")) : HttpResponse::bytes(png, QStringLiteral("image/png"));
+    }
 
     if (post && path == QLatin1String("/api/procs/kill"))
     {

@@ -57,6 +57,15 @@ private:
     }
 
 private slots:
+    void launcherProgramsAreNamedAfterTheirProcess()
+    {
+        QCOMPARE(AppCatalog::programOf("/usr/bin/firefox %u"), QStringLiteral("firefox"));
+        QCOMPARE(AppCatalog::programOf("env VAR=1 firefox"), QString());
+        QCOMPARE(AppCatalog::programOf("\"/opt/app/bin/app\" --x"), QStringLiteral("app"));
+        QCOMPARE(AppCatalog::programOf("sh -c foo"), QString());
+        QCOMPARE(AppCatalog::programOf(""), QString());
+    }
+
     void wpctlVolumeIsParsed()
     {
         const auto level = AudioControl::parseWpctl(QStringLiteral("Volume: 0.45\n"));

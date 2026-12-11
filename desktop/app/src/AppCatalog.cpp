@@ -22,6 +22,35 @@ namespace
     QString idOf(const QString &path) { return QString::fromLatin1(QCryptographicHash::hash(path.toUtf8(), QCryptographicHash::Sha1).toHex().left(16)); }
 } // namespace
 
+QByteArray AppCatalog::iconForProcess(const QString &process)
+{
+    if (process.isEmpty())
+        return {};
+
+    list();
+
+    const App *exact = nullptr;
+    const App *cut = nullptr;
+
+    for (const App &app : apps_)
+    {
+        if (app.binary.isEmpty())
+            continue;
+
+        // Un lanzador con el nombre de su programa (`firefox.desktop`) gana a otro que lo arranca con argumentos.
+        const bool own = app.path.section(QLatin1Char('/'), -1).section(QLatin1Char('.'), 0, -2).endsWith(app.binary, Qt::CaseInsensitive);
+
+        if (app.binary == process && (!exact || own))
+            exact = &app;
+        else if (app.binary.size() > 15 && app.binary.left(15) == process && !cut)
+            cut = &app;
+    }
+
+    const App *found = exact ? exact : cut;
+
+    return found ? iconPng(found->id) : QByteArray();
+}
+
 QByteArray AppCatalog::iconPng(const QString &id)
 {
     const App *app = find(id);
@@ -141,6 +170,8 @@ AppCatalog::App AppCatalog::parseDesktop(const QString &path, const QString &tex
             generic = value;
         else if (key == QStringLiteral("Name[%1]").arg(language))
             localized = value;
+        else if (key == QLatin1String("Exec"))
+            app.binary = programOf(value);
         else if (key == QLatin1String("Icon"))
             app.icon = value;
         else if ((key == QLatin1String("NoDisplay") || key == QLatin1String("Hidden")) && value == QLatin1String("true"))
@@ -155,6 +186,15 @@ AppCatalog::App AppCatalog::parseDesktop(const QString &path, const QString &tex
     app.id = idOf(path);
 
     return app;
+}
+
+QString AppCatalog::programOf(const QString &exec)
+{
+    static const QStringList wrappers = {"sh", "bash", "dash", "zsh", "env", "flatpak", "pkexec", "sudo", "gksu", "kdesu", "xdg-open", "gtk-launch", "kioclient", "kioclient5", "kioclient6", "gio", "dbus-send", "gdbus", "qdbus", "qdbus6", "systemd-run", "nice", "ionice", "taskset", "prime-run", "gamemoderun", "mangohud", "wine", "wine64", "java", "python", "python3", "perl"};
+    const QString first = exec.trimmed().section(QLatin1Char(' '), 0, 0).remove(QLatin1Char('"'));
+    const QString name = first.section(QLatin1Char('/'), -1);
+
+    return name.isEmpty() || wrappers.contains(name) ? QString() : name;
 }
 
 bool AppCatalog::supported()

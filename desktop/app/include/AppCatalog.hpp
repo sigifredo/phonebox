@@ -18,11 +18,15 @@ class AppCatalog
 public:
     struct App
     {
+        QString binary;
         QString icon;
         QString id;
         QString name;
         QString path;
     };
+
+    /// @brief El icono (PNG) de la app cuyo programa es @p process (el nombre del proceso, cortado a 15 caracteres por el kernel), o vacío.
+    QByteArray iconForProcess(const QString &process);
 
     /// @brief El icono de la app como PNG, o vacío. Necesita la aplicación gráfica (QGuiApplication).
     QByteArray iconPng(const QString &id);
@@ -35,6 +39,9 @@ public:
 
     /// @brief Lee el contenido de un `.desktop`; una app sin nombre, oculta o que no es una aplicación no cuenta.
     static App parseDesktop(const QString &path, const QString &text, const QString &language);
+
+    /// @brief El programa que arranca una línea `Exec=` (sin carpeta ni argumentos); vacío si es un intérprete o un envoltorio, cuyo proceso no es la app.
+    static QString programOf(const QString &exec);
 
     /// @brief true si este sistema sabe listar y abrir apps.
     static bool supported();

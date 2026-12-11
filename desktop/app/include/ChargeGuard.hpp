@@ -20,7 +20,7 @@
  * @brief Mantiene la batería del teléfono entre dos niveles (por ejemplo 50 y 80 %) para que un panel siempre enchufado no la gaste.
  *
  * Un teléfono no puede dejar de cargar sin ser root, así que se corta la corriente donde nace: con dos atajos (por ejemplo `uhubctl` en un
- * concentrador USB con puertos conmutables, o la línea de comandos de un enchufe inteligente). El método de Home Assistant llega con esa integración.
+ * concentrador USB con puertos conmutables, o la línea de comandos de un enchufe inteligente). También puede cortarla con una entidad de Home Assistant (`method` = `ha`).
  */
 class ChargeGuard : public QObject
 {
@@ -34,6 +34,8 @@ public:
         std::function<QJsonObject()> config;
         std::function<QString(const QString &)> runShortcut;
         std::function<std::optional<PhoneBattery::Report>()> report;
+        /// @brief Enciende o apaga una entidad de Home Assistant (devuelve el error). Si falta, se usa la API REST de verdad.
+        std::function<QString(const QString &entity, bool on)> homeAssistant;
     };
 
     explicit ChargeGuard(Hooks hooks, QObject *parent = nullptr);

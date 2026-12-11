@@ -4,6 +4,7 @@
 #include <AutomationApi.hpp>
 #include <ChargeGuard.hpp>
 #include <DesktopProbes.hpp>
+#include <HomeAssistantSwitch.hpp>
 #include <PhoneBattery.hpp>
 #include <PrivacyMonitor.hpp>
 #include <PushStore.hpp>
@@ -94,7 +95,7 @@ private slots:
         PushStore push;
         Fixture f;
         std::unique_ptr<RuleEngine> rules(engine(push, f));
-        ChargeGuard guard({{}, [] { return QJsonObject(); }, [](const QString &) { return QString(); }, [] { return PhoneBattery::last(); }});
+        ChargeGuard guard({{}, [] { return QJsonObject(); }, [](const QString &) { return QString(); }, [] { return PhoneBattery::last(); }, {}});
         AutomationApi::Context context{guard, *rules};
         bool handled = false;
         HttpRequest request;
@@ -259,7 +260,7 @@ private slots:
         QJsonObject charge{{"enabled", true}, {"method", "shortcuts"}, {"onShortcut", "p-on"}, {"offShortcut", "p-off"}, {"min", 50}, {"max", 80}};
         qint64 now = 10000000;
         std::optional<PhoneBattery::Report> report = PhoneBattery::Report{now, 90, true, QString(), -1, QString()};
-        ChargeGuard guard({[&now] { return now; }, [&charge] { return charge; }, [&ran](const QString &id) { ran.append(id); return QString(); }, [&report] { return report; }});
+        ChargeGuard guard({[&now] { return now; }, [&charge] { return charge; }, [&ran](const QString &id) { ran.append(id); return QString(); }, [&report] { return report; }, {}});
 
         guard.check();
         QCOMPARE(ran, QStringList{"p-off"});
@@ -316,6 +317,25 @@ private slots:
         QVERIFY(RuleEngine::onDay("mon,wed", 1));
         QVERIFY(!RuleEngine::onDay("mon,wed", 2));
         QVERIFY(RuleEngine::onDay("", 7));
+    }
+
+    void homeAssistantSwitchesThePlug()
+    {
+        QCOMPARE(HomeAssistantSwitch::serviceUrl("http://ha.local:8123/", true), QStringLiteral("http://ha.local:8123/api/services/homeassistant/turn_on"));
+        QCOMPARE(HomeAssistantSwitch::serviceUrl("https://ha.example/x//", false), QStringLiteral("https://ha.example/x/api/services/homeassistant/turn_off"));
+        QVERIFY(HomeAssistantSwitch::serviceUrl("ha.local", true).isEmpty());
+        QVERIFY(HomeAssistantSwitch::serviceUrl("ftp://ha.local", true).isEmpty());
+        QCOMPARE(HomeAssistantSwitch::turn("http://127.0.0.1:1", "t", "plug", true), QStringLiteral("not an entity id"));
+        QVERIFY(!HomeAssistantSwitch::turn("http://127.0.0.1:1", "t", "switch.plug", true).isEmpty());
+
+        QString asked;
+        QJsonObject charge{{"enabled", true}, {"method", "ha"}, {"entity", "switch.plug"}};
+        std::optional<PhoneBattery::Report> report = PhoneBattery::Report{1, 95, true, QString(), -1, QString()};
+        ChargeGuard guard({[] { return qint64(1); }, [&charge] { return charge; }, [](const QString &) { return QString(); }, [&report] { return report; }, [&asked](const QString &entity, bool on) { asked = entity + (on ? ":on" : ":off"); return QString(); }});
+
+        guard.check();
+        QCOMPARE(asked, QStringLiteral("switch.plug:off"));
+        QCOMPARE(guard.status().value("power").toString(), QStringLiteral("off"));
     }
 
     void idleParsing()

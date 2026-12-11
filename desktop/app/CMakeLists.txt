@@ -29,6 +29,7 @@ add_library(phonebox-app STATIC
     include/FeedProxy.hpp
     include/GeneralPage.hpp
     include/GridLayout.hpp
+    include/HomeAssistantSwitch.hpp
     include/HostMetrics.hpp
     include/HttpConnection.hpp
     include/HttpRequest.hpp
@@ -101,6 +102,7 @@ add_library(phonebox-app STATIC
     src/FeedProxy.cpp
     src/GeneralPage.cpp
     src/GridLayout.cpp
+    src/HomeAssistantSwitch.cpp
     src/HttpConnection.cpp
     src/HttpRequest.cpp
     src/HttpResponse.cpp

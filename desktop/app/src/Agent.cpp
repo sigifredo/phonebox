@@ -9,6 +9,7 @@
 #include <BridgeApi.hpp>
 #include <BridgeEventStream.hpp>
 #include <FeedProxy.hpp>
+#include <HomeAssistantSwitch.hpp>
 #include <Lan.hpp>
 #include <LooseJson.hpp>
 #include <PcApi.hpp>
@@ -48,7 +49,11 @@ namespace
 
 Agent::Agent(int port, QObject *parent)
     : QObject(parent)
-    , charge_(ChargeGuard::Hooks{{}, [this] { return config_.get().value(QStringLiteral("charge")).toObject(); }, [this](const QString &id) { return Shortcuts::run(config_.get(), id); }, [] { return PhoneBattery::last(); }})
+    , charge_(ChargeGuard::Hooks{{}, [this] { return config_.get().value(QStringLiteral("charge")).toObject(); }, [this](const QString &id) { return Shortcuts::run(config_.get(), id); }, [] { return PhoneBattery::last(); }, [this](const QString &entity, bool on) {
+          const QJsonObject ha = config_.get().value(QStringLiteral("homeAssistant")).toObject();
+
+          return HomeAssistantSwitch::turn(ha.value(QStringLiteral("url")).toString(), ha.value(QStringLiteral("token")).toString(), entity, on);
+      }})
     , clipboard_([this] { return PcApi::clipboardRecording(config_); })
     , clipboardBridge_(bridgeStream_, [this] { return bridgeSwitch(QStringLiteral("clipboard")); })
     , config_(AppPaths::configPath())
