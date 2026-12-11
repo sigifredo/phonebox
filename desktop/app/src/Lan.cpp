@@ -86,7 +86,7 @@ bool Lan::allowedOverLan(const QString &path)
         "/api/mqtt/status", "/api/klipper", "/api/github-stars", "/api/bambu", "/api/octoprint", "/api/websites",
         "/api/trello", "/api/trello/open", "/api/computer-time", "/api/app/apk", "/api/dictate",
         "/api/steam/library", "/api/steam/cover", "/api/steam/launch", "/api/camera", "/api/spectrum", "/api/steam", "/api/steam/avatar",
-        "/api/slack", "/api/slack/refresh", "/api/pair/claim", "/api/wake/macs", "/api/bridge/clipboard", "/api/bridge/stream", "/api/bridge/notification"};
+        "/api/slack", "/api/slack/refresh", "/api/pair/claim", "/api/pair/request", "/api/pair/poll", "/api/wake/macs", "/api/bridge/clipboard", "/api/bridge/stream", "/api/bridge/notification"};
 
     static const QStringList prefixes = {
         "/api/controls/spotify/action", "/api/controls/plex/action", "/api/controls/radio-logo", "/api/controls/command", "/api/controls/obs",
@@ -157,7 +157,11 @@ bool Lan::hasDefaultGateway(const QString &name)
 #endif
 }
 
-bool Lan::isPairingClaim(const QString &method, const QString &path) { return method == QLatin1String("POST") && path.compare(QStringLiteral("/api/pair/claim"), Qt::CaseInsensitive) == 0; }
+bool Lan::isPairingClaim(const QString &method, const QString &path)
+{
+    // Las tres rutas del emparejamiento que el teléfono usa sin clave: el código del QR, o la solicitud con su consulta.
+    return method == QLatin1String("POST") && (path.compare(QStringLiteral("/api/pair/claim"), Qt::CaseInsensitive) == 0 || path.compare(QStringLiteral("/api/pair/request"), Qt::CaseInsensitive) == 0 || path.compare(QStringLiteral("/api/pair/poll"), Qt::CaseInsensitive) == 0);
+}
 
 bool Lan::isWebhook(const QString &path)
 {

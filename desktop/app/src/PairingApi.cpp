@@ -3,11 +3,13 @@
 // own
 #include <Lan.hpp>
 #include <PairingApi.hpp>
+#include <PairRequests.hpp>
 #include <QrCode.hpp>
 
 // qt
 #include <QDateTime>
 #include <QJsonArray>
+#include <QJsonDocument>
 
 #define CLASS_NAME "PairingApi"
 #define PHONEBOX_INFO() qInfo().noquote() << "[" CLASS_NAME "]"
@@ -31,6 +33,11 @@ namespace
     }
 
     bool wifiOn(const PairingApi::Context &context) { return context.lan.value(QStringLiteral("enabled")).toBool() && context.active; }
+
+    /// @brief El Wi-Fi está encendido y el usuario permitió que los teléfonos encuentren este PC y pidan emparejarse.
+    bool discoverable(const PairingApi::Context &context) { return wifiOn(context) && context.requests != nullptr && context.lan.value(QStringLiteral("discoverable")).toBool(); }
+
+    QJsonObject bodyOf(const HttpRequest &request) { return QJsonDocument::fromJson(request.body).object(); }
 
     HttpResponse start(const PairingApi::Context &context, PairingCodes &codes)
     {
@@ -96,6 +103,57 @@ HttpResponse PairingApi::handle(const HttpRequest &request, const Context &conte
         PHONEBOX_INFO() << "teléfono emparejado por Wi-Fi (" + request.header(QStringLiteral("x-phonebox-model")) + ")";
 
         return HttpResponse::json(connection(context));
+    }
+
+    // El teléfono encontró este PC en la red y pide emparejarse: el PC muestra un número y el usuario lo acepta o no.
+    if (isRoute(request, "POST", "/api/pair/request"))
+    {
+        // Cualquiera en el Wi-Fi puede mandar esto sin clave: lo que no es válido es siempre el mismo 403.
+        if (!discoverable(context) || request.body.size() > 1024)
+            return HttpResponse::empty(403);
+
+        const QJsonObject body = bodyOf(request);
+        PairRequests::Pending pending;
+        int status = 400;
+
+        if (!context.requests->begin(body.value(QStringLiteral("name")).toString(), body.value(QStringLiteral("nonce")).toString(), context.fingerprint.toLower(), QDateTime::currentMSecsSinceEpoch(), pending, status))
+            return HttpResponse::json(QJsonObject{{"error", status == 429 ? QStringLiteral("too many requests") : status == 409 ? QStringLiteral("another request is waiting") : QStringLiteral("bad request")}}, status);
+
+        // El nombre y el número no se registran: el número solo lo ve quien está frente al PC.
+        PHONEBOX_INFO() << "solicitud de emparejamiento";
+
+        return HttpResponse::json(QJsonObject{{"id", pending.id}, {"nonce", pending.agentNonce}, {"expiresAt", static_cast<double>(pending.expiresAt)}});
+    }
+
+    if (isRoute(request, "POST", "/api/pair/poll"))
+    {
+        if (!discoverable(context) || request.body.size() > 1024)
+            return HttpResponse::empty(403);
+
+        const QJsonObject body = bodyOf(request);
+
+        switch (context.requests->poll(body.value(QStringLiteral("id")).toString(), body.value(QStringLiteral("nonce")).toString(), QDateTime::currentMSecsSinceEpoch()))
+        {
+        case PairRequests::State::Accepted:
+        {
+            QJsonObject answer = connection(context);
+
+            answer[QStringLiteral("state")] = QStringLiteral("accepted");
+            PHONEBOX_INFO() << "teléfono emparejado por solicitud (" + request.header(QStringLiteral("x-phonebox-model")) + ")";
+
+            return HttpResponse::json(answer);
+        }
+        case PairRequests::State::Pending:
+            return HttpResponse::json(QJsonObject{{"state", QStringLiteral("pending")}});
+        case PairRequests::State::Rejected:
+            return HttpResponse::json(QJsonObject{{"state", QStringLiteral("rejected")}});
+        case PairRequests::State::Expired:
+            return HttpResponse::json(QJsonObject{{"state", QStringLiteral("expired")}});
+        case PairRequests::State::Unknown:
+            break;
+        }
+
+        return HttpResponse::empty(403);
     }
 
     if (isRoute(request, "GET", "/api/lan"))

@@ -13,8 +13,10 @@
 #include <QString>
 #include <QStringList>
 
+class PairRequests;
+
 /**
- * @brief Las rutas del Wi-Fi: `/api/pair` (por USB), `/api/pair/start|cancel|status|claim` y `/api/lan`.
+ * @brief Las rutas del Wi-Fi: `/api/pair` (por USB), `/api/pair/start|cancel|status|claim|request|poll` y `/api/lan`.
  */
 class PairingApi
 {
@@ -27,6 +29,7 @@ public:
         QJsonObject lan;
         QString pc;
         QString portProblem;
+        PairRequests *requests = nullptr;
         int port = 0;
         bool active = false;
         int usbPort = 0;

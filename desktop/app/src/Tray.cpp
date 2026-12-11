@@ -3,11 +3,13 @@
 // own
 #include <AppPaths.hpp>
 #include <Autostart.hpp>
+#include <PairRequestDialog.hpp>
 #include <Texts.hpp>
 #include <Tray.hpp>
 
 // qt
 #include <QApplication>
+#include <QDateTime>
 #include <QDesktopServices>
 #include <QUrl>
 
@@ -47,6 +49,20 @@ Tray::Tray(Agent &agent, StatusWindow &window, QObject *parent)
                 if (reason == QSystemTrayIcon::Trigger || reason == QSystemTrayIcon::DoubleClick)
                     window_.present();
             });
+    // Un teléfono que encontró este PC pide emparejarse: el aviso muestra el número que el usuario compara con el del teléfono.
+    connect(&agent_.pairRequests(), &PairRequests::requested, this, [this]
+    {
+        PairRequests::Pending pending;
+
+        if (!agent_.pairRequests().current(QDateTime::currentMSecsSinceEpoch(), pending))
+            return;
+
+        auto *dialog = new PairRequestDialog(agent_.pairRequests(), pending);
+
+        dialog->show();
+        dialog->raise();
+        dialog->activateWindow();
+    });
     connect(&timer_, &QTimer::timeout, this, &Tray::refresh);
 
     icon_.setContextMenu(&menu_);

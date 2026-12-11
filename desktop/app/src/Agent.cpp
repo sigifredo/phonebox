@@ -90,11 +90,14 @@ PairingApi::Context Agent::pairingContext() const
     context.pc = QHostInfo::localHostName();
     context.port = lanPort_ > 0 ? lanPort_ : lanConfiguredPort_ > 0 ? lanConfiguredPort_ : context.lan.value(QStringLiteral("port")).toInt(8766);
     context.portProblem = lanPortProblem_;
+    context.requests = &pairRequests_;
     context.usbPort = usb_ ? usb_->port() : 0;
     context.version = QStringLiteral(PHONEBOX_VERSION);
 
     return context;
 }
+
+PairRequests &Agent::pairRequests() { return pairRequests_; }
 
 bool Agent::phoneConnected() const { return !via().isEmpty(); }
 
@@ -145,6 +148,20 @@ QString Agent::start()
         }
     }
 
+    // Solo si el usuario lo permitió: el PC se anuncia en la red y atiende solicitudes de emparejamiento.
+    if (lanPort_ > 0 && lan.value(QStringLiteral("discoverable")).toBool())
+    {
+        beacon_ = std::make_unique<BeaconAnnouncer>(QHostInfo::localHostName(), static_cast<quint16>(lanPort_), identity_.fingerprint());
+
+        const QString problem = beacon_->start();
+
+        if (!problem.isEmpty())
+        {
+            PHONEBOX_WARNING() << "no se pudo anunciar el PC en la red:" << problem;
+            beacon_.reset();
+        }
+    }
+
     gate_ = std::make_unique<RequestGate>(port_, QStringList{QStringLiteral("http://127.0.0.1:%1").arg(port_), QStringLiteral("http://localhost:%1").arg(port_)}, *usb_, lanPort_, config_);
 
     PHONEBOX_INFO() << "agente" << PHONEBOX_VERSION << "en el puerto" << port_;
@@ -165,6 +182,7 @@ void Agent::stop()
     if (adb_)
         adb_->stop();
 
+    beacon_.reset();
     wifi_.reset();
     usbServer_.reset();
     local_.reset();

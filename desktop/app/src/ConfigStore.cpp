@@ -600,6 +600,7 @@ QJsonObject ConfigStore::normalize(const QJsonObject &input)
 
     QJsonObject lan = merged.value(QStringLiteral("lan")).toObject();
 
+    lan[QStringLiteral("discoverable")] = lan.value(QStringLiteral("discoverable")).toBool(false);
     lan[QStringLiteral("enabled")] = lan.value(QStringLiteral("enabled")).toBool(false);
     lan[QStringLiteral("port")] = qBound(1024, lan.value(QStringLiteral("port")).toInt(8766), 65535);
 

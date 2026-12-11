@@ -49,6 +49,9 @@ private slots:
         QCOMPARE(Lan::authorize(lan(), "POST", "/api/push/x", "", "Bearer hook-key", {}), Lan::Access::Webhook);
         QCOMPARE(Lan::authorize(lan(), "POST", "/api/notify", "", {}, "hook-key"), Lan::Access::Webhook);
         QCOMPARE(Lan::authorize(lan(), "POST", "/api/pair/claim", "", {}, {}), Lan::Access::PairingClaim);
+        QCOMPARE(Lan::authorize(lan(), "POST", "/api/pair/request", "", {}, {}), Lan::Access::PairingClaim);
+        QCOMPARE(Lan::authorize(lan(), "POST", "/api/pair/poll", "", {}, {}), Lan::Access::PairingClaim);
+        QCOMPARE(Lan::authorize(lan(), "GET", "/api/pair/poll", "", {}, {}), Lan::Access::Denied);
         QCOMPARE(Lan::authorize(lan(), "GET", "/api/state", "https://x.example", "Bearer phone-key", {}), Lan::Access::Denied);
         QCOMPARE(Lan::authorize(lan(false), "GET", "/api/state", "", "Bearer phone-key", {}), Lan::Access::Denied);
         // la misma clave en las dos: no vale como clave del teléfono

@@ -34,6 +34,7 @@ ConnectionPage::ConnectionPage(Agent &agent, QWidget *parent)
     : SettingsPage(parent)
     , agent_(agent)
     , check_(selectable())
+    , discoverable_(new QCheckBox(Texts::txt("Dejar que los teléfonos encuentren este PC en la red", "Let phones find this PC on the network", "Laisser les téléphones trouver ce PC sur le réseau")))
     , expires_(new QLabel)
     , hosts_(selectable())
     , link_(selectable())
@@ -73,6 +74,7 @@ ConnectionPage::ConnectionPage(Agent &agent, QWidget *parent)
     webhookRow->addWidget(regenerateWebhook);
 
     wifiForm->addRow(wifi_);
+    wifiForm->addRow(discoverable_);
     wifiForm->addRow(Texts::txt("Puerto", "Port", "Port"), port_);
     wifiForm->addRow(Texts::txt("Estado", "Status", "État"), state_);
     wifiForm->addRow(Texts::txt("Direcciones", "Addresses", "Adresses"), hosts_);
@@ -110,6 +112,7 @@ ConnectionPage::ConnectionPage(Agent &agent, QWidget *parent)
     link_->setVisible(false);
     qr_->setVisible(false);
 
+    connect(discoverable_, &QCheckBox::toggled, this, &ConnectionPage::changed);
     connect(wifi_, &QCheckBox::toggled, this, &ConnectionPage::changed);
     connect(port_, &QSpinBox::valueChanged, this, &ConnectionPage::changed);
     connect(pair_, &QPushButton::clicked, this, &ConnectionPage::startPairing);
@@ -135,13 +138,14 @@ ConnectionPage::ConnectionPage(Agent &agent, QWidget *parent)
 void ConnectionPage::load(const QJsonObject &config)
 {
     const QJsonObject lan = config.value(QStringLiteral("lan")).toObject();
-    const QSignalBlocker blockers[] = {QSignalBlocker(wifi_), QSignalBlocker(port_)};
+    const QSignalBlocker blockers[] = {QSignalBlocker(wifi_), QSignalBlocker(port_), QSignalBlocker(discoverable_)};
 
     lanToken_ = lan.value(QStringLiteral("token")).toString();
     port_->setValue(lan.value(QStringLiteral("port")).toInt(8766));
     tokenLabel_->setText(hidden(lanToken_));
     webhookToken_ = lan.value(QStringLiteral("webhookToken")).toString();
     webhookLabel_->setText(hidden(webhookToken_));
+    discoverable_->setChecked(lan.value(QStringLiteral("discoverable")).toBool());
     wifi_->setChecked(lan.value(QStringLiteral("enabled")).toBool());
     refresh();
 }
@@ -150,6 +154,7 @@ void ConnectionPage::store(QJsonObject &config) const
 {
     QJsonObject lan = config.value(QStringLiteral("lan")).toObject();
 
+    lan[QStringLiteral("discoverable")] = discoverable_->isChecked();
     lan[QStringLiteral("enabled")] = wifi_->isChecked();
     lan[QStringLiteral("port")] = port_->value();
     lan[QStringLiteral("token")] = lanToken_;

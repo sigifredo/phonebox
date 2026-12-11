@@ -13,6 +13,7 @@ add_library(phonebox-app STATIC
     include/AutomationApi.hpp
     include/Autostart.hpp
     include/BatteryList.hpp
+    include/BeaconAnnouncer.hpp
     include/BridgeApi.hpp
     include/BridgeEventStream.hpp
     include/BridgeStream.hpp
@@ -48,6 +49,8 @@ add_library(phonebox-app STATIC
     include/PagesPage.hpp
     include/PairingApi.hpp
     include/PairingCodes.hpp
+    include/PairRequestDialog.hpp
+    include/PairRequests.hpp
     include/PcApi.hpp
     include/PhoneBattery.hpp
     include/PhoneRegistry.hpp
@@ -86,6 +89,7 @@ add_library(phonebox-app STATIC
     src/AutomationApi.cpp
     src/Autostart.cpp
     src/BatteryList.cpp
+    src/BeaconAnnouncer.cpp
     src/BridgeApi.cpp
     src/BridgeEventStream.cpp
     src/BridgeStream.cpp
@@ -120,6 +124,8 @@ add_library(phonebox-app STATIC
     src/PagesPage.cpp
     src/PairingApi.cpp
     src/PairingCodes.cpp
+    src/PairRequestDialog.cpp
+    src/PairRequests.cpp
     src/PcApi.cpp
     src/PhoneBattery.cpp
     src/PhoneRegistry.cpp

@@ -33,6 +33,7 @@ private:
     Agent &agent_;
     QLabel *check_;
     qint64 claimsAtStart_ = 0;
+    QCheckBox *discoverable_;
     QLabel *expires_;
     qint64 expiresAt_ = 0;
     QLabel *hosts_;

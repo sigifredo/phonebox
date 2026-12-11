@@ -1,8 +1,10 @@
 
 
 // own
+#include <BeaconAnnouncer.hpp>
 #include <PairingApi.hpp>
 #include <PairingCodes.hpp>
+#include <PairRequests.hpp>
 #include <PhoneRegistry.hpp>
 
 // qt
@@ -67,6 +69,90 @@ private slots:
 
         codes.cancel(third.attempt);
         QVERIFY(!codes.claim(third.code, 1));
+    }
+
+    void aRequestIsAcceptedAndDeliveredOnce()
+    {
+        PairRequests requests;
+        PairingApi::Context c = context();
+        PairingCodes codes;
+        bool handled = false;
+        QStringList seen;
+
+        c.lan["discoverable"] = true;
+        c.requests = &requests;
+        connect(&requests, &PairRequests::requested, this, [&seen](const QString &id) { seen.append(id); });
+
+        const QByteArray nonce = QByteArray(32, 'a');
+        const QJsonObject began = json(PairingApi::handle(request("POST", "/api/pair/request", "{\"name\":\"Pixel\",\"nonce\":\"" + nonce + "\"}"), c, codes, handled));
+        const QString id = began.value("id").toString();
+
+        QVERIFY(!id.isEmpty());
+        QCOMPARE(seen, QStringList{id});
+        QCOMPARE(began.value("nonce").toString().size(), 32);
+
+        // El teléfono calcula el mismo número que el PC con la huella que vio.
+        PairRequests::Pending pending;
+
+        QVERIFY(requests.current(QDateTime::currentMSecsSinceEpoch(), pending));
+        QCOMPARE(pending.code, PairRequests::code(c.fingerprint, nonce, began.value("nonce").toString()));
+        QCOMPARE(pending.name, QStringLiteral("Pixel"));
+
+        const QByteArray poll = "{\"id\":\"" + id.toUtf8() + "\",\"nonce\":\"" + nonce + "\"}";
+
+        QCOMPARE(json(PairingApi::handle(request("POST", "/api/pair/poll", poll), c, codes, handled)).value("state").toString(), QStringLiteral("pending"));
+        QVERIFY(requests.accept(id, QDateTime::currentMSecsSinceEpoch()));
+
+        const QJsonObject accepted = json(PairingApi::handle(request("POST", "/api/pair/poll", poll), c, codes, handled));
+
+        QCOMPARE(accepted.value("state").toString(), QStringLiteral("accepted"));
+        QCOMPARE(accepted.value("token").toString(), QStringLiteral("TOKEN-WIFI"));
+        QCOMPARE(accepted.value("fingerprint").toString(), c.fingerprint);
+        // Se entrega una sola vez.
+        QCOMPARE(PairingApi::handle(request("POST", "/api/pair/poll", poll), c, codes, handled).status, 403);
+    }
+
+    void aRequestNeedsTheSwitchAndAValidBody()
+    {
+        PairRequests requests;
+        PairingApi::Context c = context();
+        PairingCodes codes;
+        bool handled = false;
+        const QByteArray good = "{\"name\":\"Pixel\",\"nonce\":\"" + QByteArray(32, 'b') + "\"}";
+
+        c.requests = &requests;
+        QCOMPARE(PairingApi::handle(request("POST", "/api/pair/request", good), c, codes, handled).status, 403);
+
+        c.lan["discoverable"] = true;
+        QCOMPARE(PairingApi::handle(request("POST", "/api/pair/request", "{\"name\":\"x\",\"nonce\":\"corto\"}"), c, codes, handled).status, 400);
+        QCOMPARE(PairingApi::handle(request("POST", "/api/pair/request", "{\"name\":\"\",\"nonce\":\"" + QByteArray(32, 'b') + "\"}"), c, codes, handled).status, 400);
+        QCOMPARE(PairingApi::handle(request("POST", "/api/pair/request", good), c, codes, handled).status, 200);
+        // Con una viva y sin resolver, otra no entra.
+        QCOMPARE(PairingApi::handle(request("POST", "/api/pair/request", good), c, codes, handled).status, 409);
+
+        // Sin el Wi-Fi activo, tampoco.
+        PairingApi::Context off = context(true, false);
+
+        off.lan["discoverable"] = true;
+        off.requests = &requests;
+        QCOMPARE(PairingApi::handle(request("POST", "/api/pair/request", good), off, codes, handled).status, 403);
+    }
+
+    void aWrongNonceLearnsNothing()
+    {
+        PairRequests requests;
+        PairRequests::Pending pending;
+        int status = 0;
+        const QString fp(64, QLatin1Char('c'));
+        const QString nonce(32, QLatin1Char('d'));
+
+        QVERIFY(requests.begin("Pixel", nonce, fp, 1000, pending, status));
+        QCOMPARE(requests.poll(pending.id, QString(32, QLatin1Char('e')), 1001), PairRequests::State::Unknown);
+        QCOMPARE(requests.poll("nope", nonce, 1001), PairRequests::State::Unknown);
+        QCOMPARE(requests.poll(pending.id, nonce, 1001), PairRequests::State::Pending);
+        QVERIFY(requests.reject(pending.id));
+        QCOMPARE(requests.poll(pending.id, nonce, 1002), PairRequests::State::Rejected);
+        QCOMPARE(requests.poll(pending.id, nonce, 1003), PairRequests::State::Unknown);
     }
 
     void cancelNeedsAnAttempt()
@@ -177,6 +263,13 @@ private slots:
         QCOMPARE(PairingCodes::check("abcd1234ffff"), QStringLiteral("ABCD 1234"));
     }
 
+    void namesAreCleanedBeforeTheyAreShown()
+    {
+        QCOMPARE(PairRequests::sanitizeName(QStringLiteral("Pi\u202Exel\n  de   Ana\u0007")), QStringLiteral("Pixel de Ana"));
+        QCOMPARE(PairRequests::sanitizeName(QString(200, QLatin1Char('a'))).size(), PairRequests::MaxName);
+        QVERIFY(PairRequests::sanitizeName(QStringLiteral("\u202E\n")).isEmpty());
+    }
+
     void phoneRegistryOnlyKeepsRealIds()
     {
         PhoneRegistry registry;
@@ -197,6 +290,35 @@ private slots:
         }
     }
 
+    void requestsExpireAndAreRateLimited()
+    {
+        PairRequests requests;
+        PairRequests::Pending pending;
+        int status = 0;
+        const QString fp(64, QLatin1Char('c'));
+        const QString nonce(32, QLatin1Char('d'));
+
+        QVERIFY(requests.begin("Pixel", nonce, fp, 0, pending, status));
+        QVERIFY(!requests.accept(pending.id, PairRequests::LifetimeMs + 1));
+        QCOMPARE(requests.poll(pending.id, nonce, PairRequests::LifetimeMs + 1), PairRequests::State::Expired);
+
+        // Cada solicitud nueva se rechaza al terminar la anterior, y pasado el tope por minuto se frena.
+        qint64 now = PairRequests::LifetimeMs + 10;
+        int made = 1;
+
+        for (; made < PairRequests::MaxPerMinute + 3; ++made)
+        {
+            if (!requests.begin("Pixel", nonce, fp, now, pending, status))
+                break;
+
+            requests.reject(pending.id);
+            now += 1;
+        }
+
+        QCOMPARE(status, 429);
+        QVERIFY(requests.begin("Pixel", nonce, fp, now + 61000, pending, status));
+    }
+
     void tenWrongGuessesDropTheCode()
     {
         PairingCodes codes;
@@ -206,6 +328,30 @@ private slots:
             QVERIFY(!codes.claim(QStringLiteral("mal%1").arg(i), 1));
 
         QVERIFY(!codes.claim(started.code, 1));
+    }
+
+    void theBeaconCarriesNoKey()
+    {
+        const QJsonObject beacon = QJsonDocument::fromJson(BeaconAnnouncer::encode("mi pc", 8766, "abcd")).object();
+
+        QCOMPARE(beacon.value("app").toString(), QStringLiteral("phonebox"));
+        QCOMPARE(beacon.value("port").toInt(), 8766);
+        QCOMPARE(beacon.value("fp").toString(), QStringLiteral("abcd"));
+        QCOMPARE(beacon.keys().size(), 5);
+        QVERIFY(!beacon.contains("token"));
+    }
+
+    void theCodeDependsOnTheCertificate()
+    {
+        const QString nonceA(32, QLatin1Char('1'));
+        const QString nonceB(32, QLatin1Char('2'));
+        const QString real(64, QLatin1Char('a'));
+        const QString other(64, QLatin1Char('b'));
+
+        QCOMPARE(PairRequests::code(real, nonceA, nonceB).size(), 6);
+        QCOMPARE(PairRequests::code(real, nonceA, nonceB), PairRequests::code(real, nonceA, nonceB));
+        QVERIFY(PairRequests::code(real, nonceA, nonceB) != PairRequests::code(other, nonceA, nonceB));
+        QVERIFY(PairRequests::code(real, nonceA, nonceB) != PairRequests::code(real, nonceB, nonceA));
     }
 
     void usbPairGivesTheWifiData()

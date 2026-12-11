@@ -7,6 +7,7 @@
 #include <AdbReverse.hpp>
 #include <AppCatalog.hpp>
 #include <AudioControl.hpp>
+#include <BeaconAnnouncer.hpp>
 #include <BridgeStream.hpp>
 #include <ChargeGuard.hpp>
 #include <ClipboardBridge.hpp>
@@ -19,6 +20,7 @@
 #include <NotificationBridge.hpp>
 #include <PairingApi.hpp>
 #include <PairingCodes.hpp>
+#include <PairRequests.hpp>
 #include <PhoneRegistry.hpp>
 #include <PrivacyMonitor.hpp>
 #include <ProcessList.hpp>
@@ -70,6 +72,9 @@ public:
     /// @brief Lo que las rutas del Wi-Fi y la ventana de ajustes saben del agente.
     PairingApi::Context pairingContext() const;
 
+    /// @brief Las solicitudes de emparejamiento de teléfonos que encontraron este PC.
+    PairRequests &pairRequests();
+
     /// @brief true si hay un teléfono: por USB, o un flujo abierto en los últimos segundos (también Wi-Fi).
     bool phoneConnected() const;
 
@@ -91,6 +96,7 @@ private:
     std::unique_ptr<AdbReverse> adb_;
     mutable AppCatalog apps_;
     mutable AudioControl audio_;
+    std::unique_ptr<BeaconAnnouncer> beacon_;
     BridgeStream bridgeStream_;
     ChargeGuard charge_;
     ClipboardHistory clipboard_;
@@ -110,6 +116,7 @@ private:
     SystemMonitor monitor_;
     std::unique_ptr<NotificationBridge> notifications_;
     PairingCodes pairing_;
+    mutable PairRequests pairRequests_;
     PhoneRegistry phones_;
     qint64 phoneSeenAt_ = 0;
     int port_;
