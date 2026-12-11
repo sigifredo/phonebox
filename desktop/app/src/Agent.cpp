@@ -74,6 +74,7 @@ Agent::Agent(int port, QObject *parent)
     , port_(port)
     , privacy_([this] { return privacyWanted(); })
     , push_(AppPaths::configDir() + QStringLiteral("/data.json"))
+    , radioLogos_(this)
     , rules_(push_, ruleProbes(), ruleActions())
     , sessions_([this] { return config_.get(); })
     , spectrum_(config_)
@@ -319,6 +320,28 @@ void Agent::handle(const HttpRequest &request, HttpResponder responder)
         }
 
         responder.send(HttpResponse::error(405, QStringLiteral("method not allowed")));
+
+        return;
+    }
+
+    // El logo de una radio del control deck: la imagen de su acción o un monograma.
+    if (routed.method == QLatin1String("GET") && routed.path == QLatin1String("/api/controls/radio-logo"))
+    {
+        radioLogos_.get(config_.get(), routed.queryValue(QStringLiteral("id")), [responder](RadioLogos::Logo logo, bool known) mutable {
+            if (!known || logo.bytes.isEmpty())
+            {
+                responder.send(HttpResponse::json(QJsonObject{{"error", QStringLiteral("Not found")}}, 404));
+
+                return;
+            }
+
+            HttpResponse response = HttpResponse::bytes(logo.bytes, logo.mime);
+
+            response.headers.append({QStringLiteral("Cache-Control"), logo.fallback ? QStringLiteral("no-store") : QStringLiteral("public, max-age=3600")});
+            response.headers.append({QStringLiteral("X-Content-Type-Options"), QStringLiteral("nosniff")});
+            response.headers.append({QStringLiteral("Content-Security-Policy"), QStringLiteral("default-src 'none'; style-src 'unsafe-inline'")});
+            responder.send(response);
+        });
 
         return;
     }

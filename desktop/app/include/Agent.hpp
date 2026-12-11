@@ -31,6 +31,7 @@
 #include <ProcessList.hpp>
 #include <PushStore.hpp>
 #include <QuotaMonitor.hpp>
+#include <RadioLogos.hpp>
 #include <RequestGate.hpp>
 #include <RuleEngine.hpp>
 #include <SessionMonitor.hpp>
@@ -137,6 +138,7 @@ private:
     ProcessList processes_;
     PushStore push_;
     QuotaMonitor quotas_;
+    RadioLogos radioLogos_;
     RuleEngine rules_;
     SessionMonitor sessions_;
     SpectrumAnalyzer spectrum_;

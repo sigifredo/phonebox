@@ -258,3 +258,10 @@ phonebox_add_test(tst_phonebox_equalizer
     LIBS
         phonebox-app
 )
+
+phonebox_add_test(tst_phonebox_radiologos
+    SOURCES
+        tst_phonebox_radiologos.cpp
+    LIBS
+        phonebox-app
+)
