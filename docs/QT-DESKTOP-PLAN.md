@@ -160,6 +160,8 @@ Rama `feat/qt-desktop` creada desde `main`. Los commits siguen Conventional Comm
 
 ### Etapa 5: multimedia avanzada y dispositivos
 
+Estado: en curso, en Linux. Hecho: el mezclador de aplicaciones y los volúmenes de aplicación y de dispositivo, los controles de medios (reproducir, saltar, posición, aleatorio y repetir), el temporizador de sueño, el espectro de audio, el trackpad (WebSocket), el dictado y el marco de fotos con una carpeta local. Pendiente: los medidores de nivel, la radio, Spotify y Plex del control deck, las acciones y atajos del deck, el ecualizador, las cámaras, Immich, el micrófono del teléfono con scrcpy, el puente USB de iOS, ADB por Wi-Fi y la consola de apps (en el agente .NET solo existe en Windows).
+
 - Control deck: mezclador, radio, Spotify y Plex.
 - Espectro y ecualizador (QtMultimedia).
 - Cámaras con ffmpeg.
