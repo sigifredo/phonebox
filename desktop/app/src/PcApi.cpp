@@ -8,9 +8,11 @@
 #include <ClipboardHistory.hpp>
 #include <ConfigStore.hpp>
 #include <ControlDeck.hpp>
+#include <Dictation.hpp>
 #include <KeySender.hpp>
 #include <Lan.hpp>
 #include <MediaControl.hpp>
+#include <PanelWidgets.hpp>
 #include <PcApi.hpp>
 #include <ProcessList.hpp>
 
@@ -108,6 +110,31 @@ HttpResponse PcApi::handle(const HttpRequest &request, Context &context, bool &h
 
         return HttpResponse::json(ControlDeck::command(path.mid(QStringLiteral("/api/controls/command/").size()), request.queryValue(QStringLiteral("id")), request.queryValue(QStringLiteral("op")), hasValue ? value : -1, muted == QLatin1String("true") ? 1 : (muted == QLatin1String("false") ? 0 : -1)));
     }
+
+    // Dictado: el texto que reconoció el teléfono (va en la URL, con la tecla en su lugar si es la fila de teclas).
+    if (post && path == QLatin1String("/api/dictate"))
+    {
+        const QString widget = request.queryValue(QStringLiteral("widget"));
+        const QString key = request.queryValue(QStringLiteral("key"));
+        const Dictation::Result result = key.isEmpty() ? Dictation::type(context.config, widget, request.queryValue(QStringLiteral("text"))) : Dictation::press(context.config, widget, key, request.queryValue(QStringLiteral("mods")));
+
+        return result.error.isEmpty() ? HttpResponse::json(QJsonObject{{"ok", true}}) : HttpResponse::json(QJsonObject{{"error", result.error}}, result.status);
+    }
+
+    // La consola de apps solo existe en Windows: en los demás sistemas el widget lo dice y no manda teclas.
+    if (get && path == QLatin1String("/api/console"))
+    {
+        bool found = false;
+        const QJsonObject options = PanelWidgets::find(context.config, request.queryValue(QStringLiteral("widget")), QStringLiteral("app-console"), &found);
+
+        if (!found)
+            return HttpResponse::json(QJsonObject{{"error", QStringLiteral("this app console widget isn't on an enabled page of this phone")}}, 404);
+
+        return HttpResponse::json(QJsonObject{{"supported", false}, {"control", options.value(QStringLiteral("control")).toBool()}, {"profile", QJsonValue(QJsonValue::Null)}});
+    }
+
+    if (post && path.startsWith(QStringLiteral("/api/console/")))
+        return HttpResponse::json(QJsonObject{{"error", QStringLiteral("the app console needs Windows")}}, 409);
 
     if (get && path == QLatin1String("/api/media"))
         return HttpResponse::json(QJsonObject{{"media", context.media.json()}});

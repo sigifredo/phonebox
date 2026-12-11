@@ -223,3 +223,10 @@ phonebox_add_test(tst_phonebox_trackpad
     LIBS
         phonebox-app
 )
+
+phonebox_add_test(tst_phonebox_dictation
+    SOURCES
+        tst_phonebox_dictation.cpp
+    LIBS
+        phonebox-app
+)

@@ -32,6 +32,7 @@ add_library(phonebox-app STATIC
     include/CopilotApprovals.hpp
     include/CursorHook.hpp
     include/DesktopProbes.hpp
+    include/Dictation.hpp
     include/DisplayPage.hpp
     include/EventStream.hpp
     include/FeedProxy.hpp
@@ -62,6 +63,7 @@ add_library(phonebox-app STATIC
     include/PairingCodes.hpp
     include/PairRequestDialog.hpp
     include/PairRequests.hpp
+    include/PanelWidgets.hpp
     include/PcApi.hpp
     include/PhoneBattery.hpp
     include/PhoneRegistry.hpp
@@ -125,6 +127,7 @@ add_library(phonebox-app STATIC
     src/CopilotApprovals.cpp
     src/CursorHook.cpp
     src/DesktopProbes.cpp
+    src/Dictation.cpp
     src/DisplayPage.cpp
     src/EventStream.cpp
     src/FeedProxy.cpp
@@ -154,6 +157,7 @@ add_library(phonebox-app STATIC
     src/PairingCodes.cpp
     src/PairRequestDialog.cpp
     src/PairRequests.cpp
+    src/PanelWidgets.cpp
     src/PcApi.cpp
     src/PhoneBattery.cpp
     src/PhoneRegistry.cpp
