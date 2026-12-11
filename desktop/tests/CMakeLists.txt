@@ -209,3 +209,10 @@ phonebox_add_test(tst_phonebox_llamaswap
     LIBS
         phonebox-app
 )
+
+phonebox_add_test(tst_phonebox_controldeck
+    SOURCES
+        tst_phonebox_controldeck.cpp
+    LIBS
+        phonebox-app
+)

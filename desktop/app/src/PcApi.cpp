@@ -7,6 +7,7 @@
 #include <BatteryList.hpp>
 #include <ClipboardHistory.hpp>
 #include <ConfigStore.hpp>
+#include <ControlDeck.hpp>
 #include <KeySender.hpp>
 #include <Lan.hpp>
 #include <MediaControl.hpp>
@@ -92,6 +93,22 @@ HttpResponse PcApi::handle(const HttpRequest &request, Context &context, bool &h
     }
 
     // Medios.
+    // Los widgets de control de audio del teléfono (mezclador de aplicaciones, volumen de una aplicación y de los dispositivos).
+    if (get && path == QLatin1String("/api/controls/state"))
+        return HttpResponse::json(ControlDeck::state());
+
+    if (get && path == QLatin1String("/api/controls/levels"))
+        return HttpResponse::json(ControlDeck::levels());
+
+    if (post && path.startsWith(QStringLiteral("/api/controls/command/")))
+    {
+        bool hasValue = false;
+        const int value = request.queryValue(QStringLiteral("value")).toInt(&hasValue);
+        const QString muted = request.queryValue(QStringLiteral("muted"));
+
+        return HttpResponse::json(ControlDeck::command(path.mid(QStringLiteral("/api/controls/command/").size()), request.queryValue(QStringLiteral("id")), hasValue ? value : -1, muted == QLatin1String("true") ? 1 : (muted == QLatin1String("false") ? 0 : -1)));
+    }
+
     if (get && path == QLatin1String("/api/media"))
         return HttpResponse::json(QJsonObject{{"media", context.media.json()}});
 

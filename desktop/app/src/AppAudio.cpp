@@ -40,6 +40,30 @@ namespace
     }
 } // namespace
 
+bool AppAudio::apply(const QList<Stream> &streams, int volume, int mute)
+{
+#if defined(Q_OS_LINUX)
+    bool ok = false;
+
+    for (const Stream &stream : streams)
+    {
+        if (volume >= 0)
+            ok = ToolRunner::run(QStringLiteral("pactl"), {QStringLiteral("set-sink-input-volume"), QString::number(stream.index), QStringLiteral("%1%").arg(qBound(0, volume, 100))}) || ok;
+
+        if (mute >= 0)
+            ok = ToolRunner::run(QStringLiteral("pactl"), {QStringLiteral("set-sink-input-mute"), QString::number(stream.index), QString::number(mute)}) || ok;
+    }
+
+    return ok;
+#else
+    Q_UNUSED(streams)
+    Q_UNUSED(volume)
+    Q_UNUSED(mute)
+
+    return false;
+#endif
+}
+
 QList<AppAudio::Stream> AppAudio::matching(const QList<Stream> &streams, const QString &app)
 {
     QList<Stream> out;
@@ -162,3 +186,5 @@ std::optional<AppAudio::Level> AppAudio::set(const QString &app, int level, cons
     return std::nullopt;
 #endif
 }
+
+QList<AppAudio::Stream> AppAudio::streams() { return list(); }

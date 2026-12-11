@@ -37,6 +37,9 @@ public:
 
     AppAudio() = delete;
 
+    /// @brief Aplica volumen (@p volume, 0 a 100) y silencio (@p mute, 0 o 1) a @p streams; -1 deja lo que hay. true si cambió alguno.
+    static bool apply(const QList<Stream> &streams, int volume, int mute);
+
     /// @brief Los flujos que son de @p app (el nombre del reproductor de MPRIS, como `spotify` o `firefox`).
     static QList<Stream> matching(const QList<Stream> &streams, const QString &app);
 
@@ -48,6 +51,9 @@ public:
 
     /// @brief Cambia el volumen de la app: @p level (0 a 100) o @p op (`up`, `down`, `mute`). Devuelve el resultado, o nada si no tiene flujo propio o falló.
     static std::optional<Level> set(const QString &app, int level, const QString &op);
+
+    /// @brief Los flujos de reproducción del mezclador ahora.
+    static QList<Stream> streams();
 };
 
 #endif

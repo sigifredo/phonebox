@@ -1,0 +1,68 @@
+
+
+// own
+#include <ControlDeck.hpp>
+
+// qt
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QTest>
+
+class TstPhoneboxControlDeck : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void groupsStreamsByApplication()
+    {
+        AppAudio::Stream first;
+        AppAudio::Stream second;
+        AppAudio::Stream other;
+
+        first.binary = QStringLiteral("brave");
+        first.name = QStringLiteral("Brave");
+        first.volume = 40;
+        first.muted = true;
+        second.binary = QStringLiteral("brave");
+        second.name = QStringLiteral("Brave");
+        second.volume = 70;
+        other.name = QStringLiteral("Spotify");
+        other.volume = 10;
+
+        const QJsonArray apps = ControlDeck::applications({first, second, other});
+
+        QCOMPARE(apps.size(), 2);
+        QCOMPARE(apps[0].toObject().value("id").toString(), QStringLiteral("application:brave"));
+        // el volumen más alto, y silenciada solo si todas lo están
+        QCOMPARE(apps[0].toObject().value("volume").toInt(), 70);
+        QVERIFY(!apps[0].toObject().value("muted").toBool());
+        QCOMPARE(apps[1].toObject().value("id").toString(), QStringLiteral("application:spotify"));
+    }
+
+    void readsDevicesAndSkipsMonitors()
+    {
+        const QString text = QStringLiteral(
+            "Source #1\n\tName: out.monitor\n\tDescription: Monitor\n\tMute: no\n\tVolume: front-left: 65536 / 100% / 0.00 dB\n"
+            "Source #2\n\tName: mic\n\tDescription: Microfono\n\tMute: yes\n\tVolume: front-left: 32768 / 50% / -18.06 dB,   front-right: 32768 / 50% / -18.06 dB\n");
+        const QList<ControlDeck::Device> devices = ControlDeck::parseDevices(text, false, QStringLiteral("mic"));
+
+        QCOMPARE(devices.size(), 1);
+        QCOMPARE(devices[0].name, QStringLiteral("Microfono"));
+        QCOMPARE(devices[0].volume, 50);
+        QCOMPARE(devices[0].channels, 2);
+        QVERIFY(devices[0].muted);
+        QVERIFY(devices[0].isDefault);
+        QVERIFY(!devices[0].output);
+    }
+
+    void refusesAnEmptyCommand()
+    {
+        QVERIFY(!ControlDeck::command(QStringLiteral("session"), QStringLiteral("application:x"), -1, -1).value("ok").toBool());
+        QVERIFY(!ControlDeck::command(QStringLiteral("session"), QStringLiteral("application:x"), 500, -1).value("ok").toBool());
+        QVERIFY(!ControlDeck::command(QStringLiteral("nada"), QStringLiteral("x"), 10, -1).value("ok").toBool());
+    }
+};
+
+QTEST_MAIN(TstPhoneboxControlDeck)
+
+#include "tst_phonebox_controldeck.moc"

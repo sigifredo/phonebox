@@ -1,0 +1,220 @@
+
+
+// own
+#include <ControlDeck.hpp>
+#include <ToolRunner.hpp>
+
+// qt
+#include <QJsonArray>
+#include <QMap>
+#include <QRegularExpression>
+#include <QtGlobal>
+
+namespace
+{
+    QString pactl(const QStringList &args)
+    {
+        QByteArray out;
+
+        return ToolRunner::run(QStringLiteral("pactl"), args, &out) ? QString::fromUtf8(out) : QString();
+    }
+
+    QJsonObject result(bool ok, const QString &error = {})
+    {
+        QJsonObject out{{"ok", ok}};
+
+        if (!error.isEmpty())
+            out[QStringLiteral("error")] = error;
+
+        return out;
+    }
+} // namespace
+
+QJsonArray ControlDeck::applications(const QList<AppAudio::Stream> &streams)
+{
+    // El orden de aparición se conserva: el mezclador no baila al cambiar el volumen.
+    QStringList order;
+    QMap<QString, QList<AppAudio::Stream>> groups;
+
+    for (const AppAudio::Stream &stream : streams)
+    {
+        const QString id = key(stream);
+
+        if (id.isEmpty())
+            continue;
+
+        if (!groups.contains(id))
+            order.append(id);
+
+        groups[id].append(stream);
+    }
+
+    QJsonArray out;
+
+    for (const QString &id : order)
+    {
+        const QList<AppAudio::Stream> &group = groups[id];
+        bool allMuted = true;
+        int volume = 0;
+
+        for (const AppAudio::Stream &stream : group)
+        {
+            allMuted = allMuted && stream.muted;
+            volume = qMax(volume, stream.volume);
+        }
+
+        out.append(QJsonObject{{"id", QStringLiteral("application:") + id}, {"name", group.first().name.isEmpty() ? id : group.first().name}, {"pid", 0}, {"deviceId", QString()}, {"volume", volume}, {"muted", allMuted}, {"peak", 0.0}, {"processName", group.first().binary}, {"active", true}});
+    }
+
+    return out;
+}
+
+QJsonObject ControlDeck::command(const QString &kind, const QString &id, int value, int muted)
+{
+    if (id.size() > 2048)
+        return result(false, QStringLiteral("Invalid control request"));
+
+    if (value < 0 && muted < 0)
+        return result(false, QStringLiteral("Choose a volume or mute state"));
+
+    if (value > 100)
+        return result(false, QStringLiteral("Choose a valid volume"));
+
+    if (kind == QLatin1String("session"))
+    {
+        if (!id.startsWith(QStringLiteral("application:")))
+            return result(false, QStringLiteral("Application audio session ended"));
+
+        const QString wanted = id.mid(QStringLiteral("application:").size());
+        QList<AppAudio::Stream> mine;
+
+        for (const AppAudio::Stream &stream : AppAudio::streams())
+            if (key(stream) == wanted)
+                mine.append(stream);
+
+        if (mine.isEmpty())
+            return result(false, QStringLiteral("Application audio session ended"));
+
+        // Subir el volumen de una aplicación silenciada la deja de silenciar.
+        return AppAudio::apply(mine, value, muted >= 0 ? muted : (value > 0 ? 0 : -1)) ? result(true) : result(false, QStringLiteral("Audio control failed"));
+    }
+
+    if (kind == QLatin1String("device"))
+    {
+        const QString defaultSink = pactl({QStringLiteral("get-default-sink")}).trimmed();
+        const QString defaultSource = pactl({QStringLiteral("get-default-source")}).trimmed();
+        bool output = true;
+        bool found = false;
+
+        for (const Device &device : parseDevices(pactl({QStringLiteral("list"), QStringLiteral("sinks")}), true, defaultSink) + parseDevices(pactl({QStringLiteral("list"), QStringLiteral("sources")}), false, defaultSource))
+            if (device.id == id)
+            {
+                found = true;
+                output = device.output;
+            }
+
+        if (!found)
+            return result(false, QStringLiteral("Audio device is unavailable"));
+
+        const QString what = output ? QStringLiteral("sink") : QStringLiteral("source");
+        bool ok = false;
+
+        if (value >= 0)
+            ok = ToolRunner::run(QStringLiteral("pactl"), {QStringLiteral("set-%1-volume").arg(what), id, QStringLiteral("%1%").arg(value)}) || ok;
+
+        if (muted >= 0)
+            ok = ToolRunner::run(QStringLiteral("pactl"), {QStringLiteral("set-%1-mute").arg(what), id, QString::number(muted)}) || ok;
+
+        return ok ? result(true) : result(false, QStringLiteral("Audio control failed"));
+    }
+
+    return result(false, QStringLiteral("Unknown control"));
+}
+
+QString ControlDeck::key(const AppAudio::Stream &stream) { return (stream.binary.isEmpty() ? stream.name : stream.binary).trimmed().toLower(); }
+
+QJsonObject ControlDeck::levels() { return QJsonObject{{"devices", QJsonArray()}, {"sessions", QJsonArray()}}; }
+
+QList<ControlDeck::Device> ControlDeck::parseDevices(const QString &text, bool output, const QString &defaultName)
+{
+    static const QRegularExpression header(QStringLiteral("^(?:Sink|Source) #\\d+"));
+    static const QRegularExpression percent(QStringLiteral("/\\s*(\\d+)%"));
+    QList<Device> out;
+    Device current;
+    bool open = false;
+
+    const auto close = [&] {
+        // Los «monitor» de las salidas son entradas de captura de lo que suena, no micrófonos.
+        if (open && !current.id.isEmpty() && !current.id.endsWith(QStringLiteral(".monitor")))
+        {
+            current.isDefault = current.id == defaultName;
+            out.append(current);
+        }
+    };
+
+    for (const QString &line : text.split(QLatin1Char('\n')))
+    {
+        if (header.match(line).hasMatch())
+        {
+            close();
+
+            current = Device();
+            current.output = output;
+            open = true;
+
+            continue;
+        }
+
+        const QString trimmed = line.trimmed();
+
+        if (!open)
+            continue;
+
+        if (trimmed.startsWith(QStringLiteral("Name:")))
+            current.id = trimmed.mid(5).trimmed();
+        else if (trimmed.startsWith(QStringLiteral("Description:")))
+            current.name = trimmed.mid(12).trimmed();
+        else if (trimmed.startsWith(QStringLiteral("Mute:")))
+            current.muted = trimmed.contains(QStringLiteral("yes"));
+        else if (trimmed.startsWith(QStringLiteral("Volume:")))
+        {
+            QRegularExpressionMatchIterator all = percent.globalMatch(trimmed);
+            int channels = 0;
+
+            while (all.hasNext())
+            {
+                const QRegularExpressionMatch match = all.next();
+
+                if (channels == 0)
+                    current.volume = match.captured(1).toInt();
+
+                ++channels;
+            }
+
+            current.channels = qMax(1, channels);
+        }
+    }
+
+    close();
+
+    return out;
+}
+
+QJsonObject ControlDeck::state()
+{
+    const QString defaultSink = pactl({QStringLiteral("get-default-sink")}).trimmed();
+    const QString defaultSource = pactl({QStringLiteral("get-default-source")}).trimmed();
+    const QString sinks = pactl({QStringLiteral("list"), QStringLiteral("sinks")});
+    const bool available = !sinks.isEmpty();
+    QJsonArray devices;
+
+    for (const Device &device : parseDevices(sinks, true, defaultSink) + parseDevices(pactl({QStringLiteral("list"), QStringLiteral("sources")}), false, defaultSource))
+        devices.append(QJsonObject{{"id", device.id}, {"name", device.name.isEmpty() ? device.id : device.name}, {"direction", device.output ? QStringLiteral("output") : QStringLiteral("input")}, {"default", device.isDefault}, {"volume", device.volume}, {"muted", device.muted}, {"peak", 0.0}, {"channels", device.channels}, {"canControl", true}});
+
+    QJsonObject audio{{"available", available}, {"devices", devices}, {"sessions", applications(AppAudio::streams())}};
+
+    if (!available)
+        audio[QStringLiteral("error")] = QStringLiteral("Audio is unavailable on this computer");
+
+    return QJsonObject{{"platform", QStringLiteral("linux")}, {"audio", audio}, {"media", QJsonArray()}, {"monitors", QJsonArray()}, {"powerPlans", QJsonArray()}, {"midi", QJsonArray()}, {"hardwareLoading", false}, {"actions", QJsonArray()}, {"shortcuts", QJsonArray()}, {"profiles", QJsonArray()}, {"allowListening", false}, {"allowPower", false}, {"ducking", false}, {"micsToUnmute", QJsonArray()}, {"equalizer", QJsonValue(QJsonValue::Null)}, {"sleep", QJsonArray()}};
+}
