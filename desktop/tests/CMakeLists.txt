@@ -265,3 +265,10 @@ phonebox_add_test(tst_phonebox_radiologos
     LIBS
         phonebox-app
 )
+
+phonebox_add_test(tst_phonebox_wifiadb
+    SOURCES
+        tst_phonebox_wifiadb.cpp
+    LIBS
+        phonebox-app
+)

@@ -32,6 +32,9 @@ namespace
 
 ConnectionPage::ConnectionPage(Agent &agent, QWidget *parent)
     : SettingsPage(parent)
+    , adbAddress_(new QLineEdit)
+    , adbCode_(new QLineEdit)
+    , adbMessage_(selectable())
     , agent_(agent)
     , check_(selectable())
     , discoverable_(new QCheckBox(Texts::txt("Dejar que los teléfonos encuentren este PC en la red", "Let phones find this PC on the network", "Laisser les téléphones trouver ce PC sur le réseau")))
@@ -48,6 +51,7 @@ ConnectionPage::ConnectionPage(Agent &agent, QWidget *parent)
     , usb_(selectable())
     , webhookLabel_(selectable())
     , wifi_(new QCheckBox(Texts::txt("Permitir teléfonos por Wi-Fi", "Allow phones over Wi-Fi", "Autoriser les téléphones en Wi-Fi")))
+    , wifiAdb_(agent.config())
 {
     port_->setRange(1024, 65535);
 
@@ -102,11 +106,51 @@ ConnectionPage::ConnectionPage(Agent &agent, QWidget *parent)
     pairLayout->addWidget(qr_);
     pairLayout->addLayout(pairText, 1);
 
+    auto *adbBox = new QGroupBox(Texts::txt("ADB por Wi-Fi (depuración inalámbrica)", "ADB over Wi-Fi (wireless debugging)", "ADB par Wi-Fi (débogage sans fil)"));
+    auto *adbForm = new QFormLayout(adbBox);
+    auto *adbButtons = new QHBoxLayout;
+    auto *adbPair = new QPushButton(Texts::txt("Emparejar", "Pair", "Associer"));
+    auto *adbConnect = new QPushButton(Texts::txt("Conectar", "Connect", "Connecter"));
+
+    adbAddress_->setPlaceholderText(QStringLiteral("192.168.1.20:37000"));
+    adbCode_->setPlaceholderText(QStringLiteral("123456"));
+    adbCode_->setMaxLength(6);
+    adbMessage_->setWordWrap(true);
+    adbButtons->addWidget(adbPair);
+    adbButtons->addWidget(adbConnect);
+    adbButtons->addStretch();
+    adbForm->addRow(new QLabel(Texts::txt("En el teléfono: Opciones de desarrollador > Depuración inalámbrica. Para emparejar usa la dirección y el código de «Vincular con código»; para conectar, la dirección de la pantalla principal.", "On the phone: Developer options > Wireless debugging. To pair use the address and code from \"Pair with code\"; to connect, the address on the main screen.", "Sur le téléphone : Options pour les développeurs > Débogage sans fil. Pour associer, utilisez l'adresse et le code de « Associer avec un code » ; pour connecter, l'adresse de l'écran principal.")));
+    adbForm->addRow(Texts::txt("Dirección (IP:puerto)", "Address (IP:port)", "Adresse (IP:port)"), adbAddress_);
+    adbForm->addRow(Texts::txt("Código de emparejamiento", "Pairing code", "Code d'association"), adbCode_);
+    adbForm->addRow(adbButtons);
+    adbForm->addRow(adbMessage_);
+    connect(adbPair, &QPushButton::clicked, this, [this, adbPair, adbConnect] {
+        adbPair->setEnabled(false);
+        adbConnect->setEnabled(false);
+        adbMessage_->setText(Texts::txt("Emparejando…", "Pairing…", "Association…"));
+        wifiAdb_.pair(adbAddress_->text(), adbCode_->text(), [this, adbPair, adbConnect](WifiAdb::Outcome outcome) {
+            adbPair->setEnabled(true);
+            adbConnect->setEnabled(true);
+            adbResult(outcome);
+        });
+    });
+    connect(adbConnect, &QPushButton::clicked, this, [this, adbPair, adbConnect] {
+        adbPair->setEnabled(false);
+        adbConnect->setEnabled(false);
+        adbMessage_->setText(Texts::txt("Conectando…", "Connecting…", "Connexion…"));
+        wifiAdb_.connectTo(adbAddress_->text(), [this, adbPair, adbConnect](WifiAdb::Outcome outcome) {
+            adbPair->setEnabled(true);
+            adbConnect->setEnabled(true);
+            adbResult(outcome);
+        });
+    });
+
     auto *layout = new QVBoxLayout(this);
 
     layout->addWidget(usbBox);
     layout->addWidget(wifiBox);
     layout->addWidget(pairBox);
+    layout->addWidget(adbBox);
     layout->addStretch();
 
     link_->setVisible(false);
@@ -163,6 +207,14 @@ void ConnectionPage::store(QJsonObject &config) const
 }
 
 QString ConnectionPage::title() const { return Texts::txt("Conexión", "Connection", "Connexion"); }
+
+void ConnectionPage::adbResult(const WifiAdb::Outcome &outcome)
+{
+    adbMessage_->setText(outcome.ok() ? Texts::txt("Listo.", "Done.", "Terminé.") : WifiAdb::describe(outcome.kind));
+
+    if (outcome.ok())
+        adbCode_->clear();
+}
 
 void ConnectionPage::cancelPairing()
 {

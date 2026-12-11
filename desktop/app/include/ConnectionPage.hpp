@@ -7,10 +7,12 @@
 #include <Agent.hpp>
 #include <QrView.hpp>
 #include <SettingsPage.hpp>
+#include <WifiAdb.hpp>
 
 // qt
 #include <QCheckBox>
 #include <QLabel>
+#include <QLineEdit>
 #include <QPushButton>
 #include <QSpinBox>
 #include <QTimer>
@@ -30,6 +32,9 @@ public:
     QString title() const override;
 
 private:
+    QLineEdit *adbAddress_;
+    QLineEdit *adbCode_;
+    QLabel *adbMessage_;
     Agent &agent_;
     QLabel *check_;
     qint64 claimsAtStart_ = 0;
@@ -52,7 +57,9 @@ private:
     QLabel *webhookLabel_;
     QString webhookToken_;
     QCheckBox *wifi_;
+    WifiAdb wifiAdb_;
 
+    void adbResult(const WifiAdb::Outcome &outcome);
     void cancelPairing();
     void startPairing();
 

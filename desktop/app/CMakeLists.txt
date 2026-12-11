@@ -105,6 +105,7 @@ add_library(phonebox-app STATIC
     include/WebhookApi.hpp
     include/WebhookBody.hpp
     include/WidgetCatalog.hpp
+    include/WifiAdb.hpp
     include/WorkBuddyHook.hpp
     src/AdbClient.cpp
     src/AdbReverse.cpp
@@ -205,6 +206,7 @@ add_library(phonebox-app STATIC
     src/WakeOnLan.cpp
     src/WebhookApi.cpp
     src/WebhookBody.cpp
+    src/WifiAdb.cpp
     src/WorkBuddyHook.cpp
     src/WidgetCatalog.cpp
 )
