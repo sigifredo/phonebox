@@ -26,6 +26,7 @@
 #include <PrivacyMonitor.hpp>
 #include <ProcessList.hpp>
 #include <PushStore.hpp>
+#include <QuotaMonitor.hpp>
 #include <RequestGate.hpp>
 #include <RuleEngine.hpp>
 #include <SessionMonitor.hpp>
@@ -126,6 +127,7 @@ private:
     PrivacyMonitor privacy_;
     ProcessList processes_;
     PushStore push_;
+    QuotaMonitor quotas_;
     RuleEngine rules_;
     SessionMonitor sessions_;
     std::unique_ptr<UsbLink> usb_;

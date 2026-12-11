@@ -470,7 +470,7 @@ HttpResponse Agent::route(const HttpRequest &request)
         return HttpResponse::json(sessions_.workJson(WorkBuddyHook::installed(), config_.get()));
 
     if (get && path == QLatin1String("/api/quotas"))
-        return HttpResponse::json(QJsonObject{{"providers", QJsonArray()}, {"overview", QJsonValue(QJsonValue::Null)}});
+        return HttpResponse::json(QJsonObject{{"providers", quotas_.snapshot(QDateTime::currentMSecsSinceEpoch())}, {"overview", QJsonValue(QJsonValue::Null)}});
 
     BridgeApi::Context bridge{clipboardBridge_, config_, notifications_.get()};
     bool bridgeHandled = false;

@@ -66,6 +66,7 @@ add_library(phonebox-app STATIC
     include/PushStore.hpp
     include/QrCode.hpp
     include/QrView.hpp
+    include/QuotaMonitor.hpp
     include/RequestGate.hpp
     include/Restart.hpp
     include/RuleEngine.hpp
@@ -150,6 +151,7 @@ add_library(phonebox-app STATIC
     src/PushStore.cpp
     src/QrCode.cpp
     src/QrView.cpp
+    src/QuotaMonitor.cpp
     src/RequestGate.cpp
     src/Restart.cpp
     src/RuleEngine.cpp
