@@ -172,7 +172,7 @@ Rama `feat/qt-desktop` creada desde `main`. Los commits siguen Conventional Comm
 
 ### Etapa 6: integraciones de IA
 
-Estado: en curso, en Linux. Hecho: `ApprovalStore`, `/api/approvals` y los ganchos y la instalación de Claude Code. Pendiente: el resto de los ganchos, `/api/work`, cuotas, sesiones, OpenCode, llama-swap y CodexBar.
+Estado: hecha en lo que se usa, en Linux. Hecho: `ApprovalStore`, `/api/approvals`, los ganchos de Claude Code (con preguntas y respuesta desde el teléfono), Codex, Cursor, Pi, WorkBuddy y Copilot CLI con su instalación, las sesiones y la conversación de Claude Code y Codex, `/api/work`, las cuotas de Claude y Codex, y llama-swap. Pendientes (no se usan por ahora): OpenCode, CodexBar y su resumen, las cuotas y sesiones de Grok, Ollama, Vibe y Antigravity, las sesiones de Cursor, Pi, WorkBuddy y las de WSL, y el «Permitir siempre», el avance y los formularios de WorkBuddy.
 
 - Los hooks de Claude, Codex, Cursor, Copilot, Pi y WorkBuddy, con las mismas rutas y el mismo comando `curl`, incluido WSL.
 - `ApprovalStore`, `/api/approvals` y `/api/work`.
