@@ -17,7 +17,7 @@ class TstPhoneboxQr : public QObject
 private slots:
     void decodesWithAnIndependentReader()
     {
-        // OpenCV, si está, decodifica los QR de varias versiones y tamaños (el reloj y los bloques de corrección cambian con ellas).
+        // OpenCV (con su detector Aruco, más fiable que el clásico, que falla al azar con QR válidos), si está, decodifica los QR de varias versiones y tamaños (el reloj y los bloques de corrección cambian con ellas).
         const QString python = QStandardPaths::findExecutable(QStringLiteral("python3"));
 
         if (python.isEmpty() || QProcess::execute(python, {"-c", "import cv2, numpy"}) != 0)
@@ -50,7 +50,8 @@ private slots:
                                    "m = np.array([[1 - int(c) for c in r.decode()] for r in rows], dtype=np.uint8) * 255\n"
                                    "m = np.pad(m, 4, constant_values=255)\n"
                                    "m = cv2.resize(m, None, fx=8, fy=8, interpolation=cv2.INTER_NEAREST)\n"
-                                   "text, _, _ = cv2.QRCodeDetector().detectAndDecode(m)\n"
+                                   "detector = cv2.QRCodeDetectorAruco() if hasattr(cv2, 'QRCodeDetectorAruco') else cv2.QRCodeDetector()\n"
+                                   "text, _, _ = detector.detectAndDecode(m)\n"
                                    "sys.stdout.buffer.write(text.encode())\n"});
             process.write(matrix);
             process.closeWriteChannel();
