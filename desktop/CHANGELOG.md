@@ -28,6 +28,10 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Etapa 4: iconos de procesos (`/api/procs/icon`, desde el lanzador `.desktop` del programa), protección de carga con una entidad de Home Assistant (API REST) y las rutas de tiempo de uso (`/api/computer-time*`), que, como en el agente .NET, solo registran en Windows y en el resto responden `supported: false`.
 - Etapa 4, medios: volumen de la app que suena (`/api/media/volume`, con `pactl`), cambio de reproductor (`/api/media/select`) y carátula (`/api/art`).
 
+### Cambiado
+
+- El código QR y el enlace de emparejamiento usan `phonebox://pair?...`, que abre la app directamente: ya no pasan por la página de GitHub Pages ni se ofrece la dirección de descarga del APK en `/api/pair/start`.
+
 ### Corregido
 
 - Los `CMakeLists.txt` de `desktop/` no estaban en el repositorio por la regla `*.txt` del `.gitignore`: la rama no compilaba desde un clon limpio.

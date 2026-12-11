@@ -83,7 +83,7 @@ QString PairingCodes::link(const QString &pc, const QString &fingerprint, int po
     for (const QString &host : hosts)
         escaped.append(QString::fromLatin1(QUrl::toPercentEncoding(host)));
 
-    return QStringLiteral("https://ersinkoc.github.io/phonebox/pair/#v=1&pc=%1&fp=%2&port=%3&h=%4&c=%5").arg(QString::fromLatin1(QUrl::toPercentEncoding(pc)), fingerprint).arg(port).arg(escaped.join(QLatin1Char(',')), code);
+    return QStringLiteral("phonebox://pair?v=1&pc=%1&fp=%2&port=%3&h=%4&c=%5").arg(QString::fromLatin1(QUrl::toPercentEncoding(pc)), fingerprint).arg(port).arg(escaped.join(QLatin1Char(',')), code);
 }
 
 QString PairingCodes::readClaimCode(const HttpRequest &request)

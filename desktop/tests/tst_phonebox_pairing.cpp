@@ -124,8 +124,7 @@ private slots:
         QVERIFY(handled);
         QVERIFY(started.value("enabled").toBool());
         QVERIFY(started.value("qr").toString().startsWith("<svg"));
-        QVERIFY(started.value("appQr").toString().startsWith("<svg"));
-        QVERIFY(started.value("app").toString().endsWith("/v0.11.0/PhoneBox-0.11.0.apk"));
+        QVERIFY(!started.contains("app"));
         QCOMPARE(started.value("check").toString(), QStringLiteral("AB12 CD34"));
 
         const QString link = started.value("link").toString();
@@ -167,14 +166,14 @@ private slots:
         QVERIFY(lan.value("portProblem").isString());
     }
 
-    void linkLivesInTheFragment()
+    void linkOpensTheAppDirectly()
     {
         const QString link = PairingCodes::link("mi pc", "abcd1234ffff", 8766, {"192.168.1.20", "100.64.0.5"}, "CODE-x_y");
 
-        QVERIFY(link.startsWith(QStringLiteral("https://ersinkoc.github.io/phonebox/pair/#v=1&")));
+        QVERIFY(link.startsWith(QStringLiteral("phonebox://pair?v=1&")));
         QVERIFY(link.contains(QStringLiteral("pc=mi%20pc")));
         QVERIFY(link.contains(QStringLiteral("&fp=abcd1234ffff&port=8766&h=192.168.1.20,100.64.0.5&c=CODE-x_y")));
-        QVERIFY(!link.left(link.indexOf('#')).contains(QStringLiteral("CODE")));
+        QVERIFY(!link.contains(QStringLiteral("http")));
         QCOMPARE(PairingCodes::check("abcd1234ffff"), QStringLiteral("ABCD 1234"));
     }
 

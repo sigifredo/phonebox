@@ -23,7 +23,7 @@ private slots:
         if (python.isEmpty() || QProcess::execute(python, {"-c", "import cv2, numpy"}) != 0)
             QSKIP("no hay OpenCV para decodificar");
 
-        const QStringList texts{"hola", "https://ersinkoc.github.io/phonebox/pair/#v=1&pc=PC&fp=" + QString(64, QLatin1Char('a')) + "&port=8766&h=192.168.1.20&c=" + QString(22, QLatin1Char('b')), QString(300, QLatin1Char('x')), QString(700, QLatin1Char('y')) + "ñ", QString(1000, QLatin1Char('z'))};
+        const QStringList texts{"hola", "phonebox://pair?v=1&pc=PC&fp=" + QString(64, QLatin1Char('a')) + "&port=8766&h=192.168.1.20&c=" + QString(22, QLatin1Char('b')), QString(300, QLatin1Char('x')), QString(700, QLatin1Char('y')) + "ñ", QString(1000, QLatin1Char('z'))};
 
         for (const QString &text : texts)
         {

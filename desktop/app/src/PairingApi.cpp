@@ -39,7 +39,6 @@ namespace
 
         const PairingCodes::Started started = codes.start(QDateTime::currentMSecsSinceEpoch());
         const QString link = PairingCodes::link(context.pc, context.fingerprint, context.port, context.hosts, started.code);
-        const QString apk = QStringLiteral("https://github.com/ersinkoc/phonebox/releases/download/v%1/PhoneBox-%1.apk").arg(context.version);
 
         return HttpResponse::json(QJsonObject{
             {"enabled", true},
@@ -52,8 +51,6 @@ namespace
             {"check", PairingCodes::check(context.fingerprint)},
             {"link", link},
             {"qr", QrCode::encode(link).toSvg()},
-            {"app", apk},
-            {"appQr", QrCode::encode(apk).toSvg()},
         });
     }
 } // namespace
