@@ -44,8 +44,8 @@ public:
     /// @brief La clave de la aplicación a la que pertenece un flujo (su programa, o su nombre).
     static QString key(const AppAudio::Stream &stream);
 
-    /// @brief Los niveles de los medidores (siempre vacíos: en Linux no se miden).
-    static QJsonObject levels();
+    /// @brief Los niveles de los medidores (vacíos si `controls.linuxLevels` está apagado o ningún widget los muestra).
+    static QJsonObject levels(const QJsonObject &config);
 
     /// @brief Un comando de medios sobre el reproductor @p id: `playpause`, `next`, `prev`, `seek` (@p value en ms), `shuffle` (0 o 1) o `repeat` (0 ninguna, 1 pista, 2 lista).
     static QJsonObject mediaCommand(const QString &id, const QString &op, int value);

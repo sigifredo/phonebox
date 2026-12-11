@@ -4,6 +4,7 @@
 #include <AudioEqualizer.hpp>
 #include <ControlDeck.hpp>
 #include <DeckActions.hpp>
+#include <LevelMeters.hpp>
 #include <Mpris.hpp>
 #include <SleepTimer.hpp>
 #include <ToolRunner.hpp>
@@ -205,7 +206,7 @@ QJsonObject ControlDeck::equalizerCommand(const QString &id, const QString &op, 
 
 QString ControlDeck::key(const AppAudio::Stream &stream) { return (stream.binary.isEmpty() ? stream.name : stream.binary).trimmed().toLower(); }
 
-QJsonObject ControlDeck::levels() { return QJsonObject{{"devices", QJsonArray()}, {"sessions", QJsonArray()}}; }
+QJsonObject ControlDeck::levels(const QJsonObject &config) { return LevelMeters::instance().read(config); }
 
 QJsonObject ControlDeck::mediaCommand(const QString &id, const QString &op, int value)
 {

@@ -107,7 +107,7 @@ HttpResponse PcApi::handle(const HttpRequest &request, Context &context, bool &h
         return HttpResponse::text(DeckActions::instance().taskOutput(path.mid(QStringLiteral("/api/controls/task-output/").size())));
 
     if (get && path == QLatin1String("/api/controls/levels"))
-        return HttpResponse::json(ControlDeck::levels());
+        return HttpResponse::json(ControlDeck::levels(context.config.get()));
 
     if (post && path.startsWith(QStringLiteral("/api/controls/command/")))
     {

@@ -272,3 +272,10 @@ phonebox_add_test(tst_phonebox_wifiadb
     LIBS
         phonebox-app
 )
+
+phonebox_add_test(tst_phonebox_levelmeters
+    SOURCES
+        tst_phonebox_levelmeters.cpp
+    LIBS
+        phonebox-app
+)

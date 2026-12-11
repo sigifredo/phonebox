@@ -52,6 +52,7 @@ add_library(phonebox-app STATIC
     include/JpegSplitter.hpp
     include/KeySender.hpp
     include/Lan.hpp
+    include/LevelMeters.hpp
     include/LlamaSwapMonitor.hpp
     include/Log.hpp
     include/LooseJson.hpp
@@ -155,6 +156,7 @@ add_library(phonebox-app STATIC
     src/JpegSplitter.cpp
     src/KeySender.cpp
     src/Lan.cpp
+    src/LevelMeters.cpp
     src/LlamaSwapMonitor.cpp
     src/Log.cpp
     src/LooseJson.cpp
