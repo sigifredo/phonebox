@@ -136,7 +136,7 @@ Rama `feat/qt-desktop` creada desde `main`. Los commits siguen Conventional Comm
 
 ### Etapa 3: ventana de ajustes completa (sustituye a settings.html)
 
-**Estado: hecha en Linux.** Hechas: volumen general y por aplicación (`wpctl`/`pactl`), medios con cambio de reproductor y carátula (`playerctl`), procesos con iconos (`/proc`), apps (`.desktop`), historial del portapapeles, baterías, el puente `/api/bridge/*`, el motor de reglas, la protección de carga (atajos o Home Assistant), la privacidad de micrófono y cámara, la batería del teléfono y las rutas de tiempo de uso (que, como en .NET, solo registran en Windows). Las condiciones de reglas que leen datos de etapas 5 y 6 (sesión, calendario, OBS, cuotas, CI, sitios web) se cumplirán cuando existan esas fuentes. `notify-send` no está instalado en todas las máquinas y las reglas de app al frente e inactividad solo funcionan en X11. Windows no tiene implementación de volumen, medios, procesos ni apps; el código de macOS no se ha compilado.
+**Estado: hecha en parte, en Linux.** Hechas: General, Conexión, Páginas (lienzo, plantillas, opciones de los widgets), Pantalla con noche y clima, y Atajos. Faltan: las subidas (las rutas del agente aún no existen), el editor de reglas, los campos de `display` que no están en la tabla de `DisplayPage`, las traducciones con Qt Linguist (hoy `Texts::txt` en es, en y fr) y los editores propios de los tipos de opción de integraciones (se editan como JSON). No se ha visto en Windows ni macOS.
 
 - **Editor de páginas:** arrastrar y redimensionar widgets, y plantillas de `templates.json`.
 - **Opciones de los widgets:** se generan a partir de `widgets.json`.
@@ -146,7 +146,7 @@ Rama `feat/qt-desktop` creada desde `main`. Los commits siguen Conventional Comm
 
 ### Etapa 4: PC y medios
 
-**Estado: hecha en parte, en Linux.** Hechas: volumen (`wpctl`/`pactl`), medios (`playerctl`), procesos (`/proc`), apps (`.desktop`), historial del portapapeles y baterías (`/sys/class/power_supply`), con sus rutas y los permisos por widget. Faltan: el puente `/api/bridge/*`, el motor de reglas, la protección de carga, la privacidad de cámara y micrófono, el tiempo de uso, el volumen por aplicación, el cambio de reproductor, la carátula (`/api/art`) y los iconos de procesos. Windows no tiene implementación de volumen, medios, procesos ni apps; el código de macOS no se ha compilado.
+**Estado: hecha en Linux.** Hechas: volumen general y por aplicación (`wpctl`/`pactl`), medios con cambio de reproductor y carátula (`playerctl`), procesos con iconos (`/proc`), apps (`.desktop`), historial del portapapeles, baterías, el puente `/api/bridge/*`, el motor de reglas, la protección de carga (atajos o Home Assistant), la privacidad de micrófono y cámara, la batería del teléfono y las rutas de tiempo de uso (que, como en .NET, solo registran en Windows). Las condiciones de reglas que leen datos de etapas 6 y 7 (sesión, calendario, OBS, cuotas, CI, sitios web) se cumplirán cuando existan esas fuentes. `notify-send` no está instalado en todas las máquinas y las reglas de app al frente e inactividad solo funcionan en X11. Windows no tiene implementación de volumen, medios, procesos ni apps; el código de macOS no se ha compilado.
 
 - Procesos y apps: lista, iconos, abrir y matar.
 - Medios y volumen:
@@ -158,23 +158,7 @@ Rama `feat/qt-desktop` creada desde `main`. Los commits siguen Conventional Comm
 - Baterías de periféricos.
 - Motor de reglas, protección de carga, privacidad de cámara y micrófono, y tiempo de uso.
 
-### Etapa 5: integraciones de IA
-
-- Los hooks de Claude, Codex, Cursor, Copilot, Pi y WorkBuddy, con las mismas rutas y el mismo comando `curl`, incluido WSL.
-- `ApprovalStore`, `/api/approvals` y `/api/work`.
-- `QuotaMonitor` (Claude, Codex, Grok, Ollama, Vibe y Antigravity), CodexBar, sesiones, OpenCode y llama-swap.
-
-### Etapa 6: servicios externos y datos web
-
-- Feeds, calendarios, bolsa, Guba y estado de sitios web.
-- GitHub y GitHub stars.
-- Home Assistant y MQTT (Qt MQTT).
-- Discord, Steam con su biblioteca y otros juegos, Slack y Trello.
-- OBS (QtWebSockets) y Docker.
-- Impresoras Klipper, OctoPrint y Bambu.
-- Letras de canciones.
-
-### Etapa 7: multimedia avanzada y dispositivos
+### Etapa 5: multimedia avanzada y dispositivos
 
 - Control deck: mezclador, radio, Spotify y Plex.
 - Espectro y ecualizador (QtMultimedia).
@@ -185,6 +169,22 @@ Rama `feat/qt-desktop` creada desde `main`. Los commits siguen Conventional Comm
 - ADB por Wi-Fi.
 - Trackpad por WebSocket.
 - Consola de apps y dictado.
+
+### Etapa 6: integraciones de IA
+
+- Los hooks de Claude, Codex, Cursor, Copilot, Pi y WorkBuddy, con las mismas rutas y el mismo comando `curl`, incluido WSL.
+- `ApprovalStore`, `/api/approvals` y `/api/work`.
+- `QuotaMonitor` (Claude, Codex, Grok, Ollama, Vibe y Antigravity), CodexBar, sesiones, OpenCode y llama-swap.
+
+### Etapa 7: servicios externos y datos web
+
+- Feeds, calendarios, bolsa, Guba y estado de sitios web.
+- GitHub y GitHub stars.
+- Home Assistant y MQTT (Qt MQTT).
+- Discord, Steam con su biblioteca y otros juegos, Slack y Trello.
+- OBS (QtWebSockets) y Docker.
+- Impresoras Klipper, OctoPrint y Bambu.
+- Letras de canciones.
 
 ### Etapa 8: actualización, distribución y retiro de .NET
 
