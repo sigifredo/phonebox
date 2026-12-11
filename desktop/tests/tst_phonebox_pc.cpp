@@ -7,6 +7,7 @@
 #include <ClipboardHistory.hpp>
 #include <ConfigStore.hpp>
 #include <MediaControl.hpp>
+#include <Mpris.hpp>
 #include <PcApi.hpp>
 #include <ProcessList.hpp>
 
@@ -87,20 +88,61 @@ private slots:
         QVERIFY(!AudioControl::parsePactl(QStringLiteral("x"), QStringLiteral("Mute: no")));
     }
 
-    void mediaLineIsParsed()
+    void mprisPropertiesBecomeASnapshot()
     {
-        const QChar sep(0x1F);
-        const auto media = MediaControl::parse(QStringList({"spotify", "Playing", "Canción", "Artista", "Álbum", "30000000", "200000000"}).join(sep));
+        const QVariantMap metadata{{"xesam:title", "Canción"}, {"xesam:artist", QStringList{"Artista", "Otro"}}, {"xesam:album", "Álbum"}, {"mpris:length", qlonglong(200000000)}, {"mpris:artUrl", "file:///tmp/a.png"}};
+        const QVariantMap properties{{"PlaybackStatus", "Playing"}, {"Metadata", metadata}, {"Position", qlonglong(30000000)}, {"CanSeek", true}};
+        const auto media = Mpris::fromProperties("org.mpris.MediaPlayer2.brave.instance4175", properties);
 
         QVERIFY(media);
-        QCOMPARE(media->app, QStringLiteral("spotify"));
+        QCOMPARE(media->app, QStringLiteral("brave"));
+        QCOMPARE(media->player, QStringLiteral("brave.instance4175"));
         QVERIFY(media->playing);
+        QCOMPARE(media->title, QStringLiteral("Canción"));
+        QCOMPARE(media->artist, QStringLiteral("Artista, Otro"));
         QCOMPARE(media->posMs, 30000);
         QCOMPARE(media->durMs, 200000);
         QVERIFY(media->canSeek);
+        QCOMPARE(media->artUrl, QStringLiteral("file:///tmp/a.png"));
         // Un reproductor parado y sin pista no es «algo suena».
-        QVERIFY(!MediaControl::parse(QStringList({"vlc", "Stopped", "", "", "", "0", "0"}).join(sep)));
-        QVERIFY(!MediaControl::parse(QStringLiteral("incompleto")));
+        QVERIFY(!Mpris::fromProperties("org.mpris.MediaPlayer2.vlc", QVariantMap{{"PlaybackStatus", "Stopped"}, {"Metadata", QVariantMap{}}}));
+        QVERIFY(!Mpris::fromProperties("org.mpris.MediaPlayer2.vlc", QVariantMap{}));
+        // Sin duración no se puede saltar; un artista suelto (texto) también vale.
+        const auto live = Mpris::fromProperties("org.mpris.MediaPlayer2.radio", QVariantMap{{"PlaybackStatus", "Paused"}, {"Metadata", QVariantMap{{"xesam:title", "En vivo"}, {"xesam:artist", "Radio"}}}});
+
+        QVERIFY(live);
+        QVERIFY(!live->playing);
+        QVERIFY(!live->canSeek);
+        QCOMPARE(live->artist, QStringLiteral("Radio"));
+    }
+
+    void mprisChoosesWhatToShow()
+    {
+        const auto candidate = [](const QString &service, bool playing)
+        {
+            MediaControl::Snapshot media;
+
+            media.title = "x";
+            media.playing = playing;
+
+            return Mpris::Candidate{media, "org.mpris.MediaPlayer2." + service};
+        };
+
+        QVERIFY(!Mpris::best({}, {}));
+
+        // El que suena gana; el espejo de Plasma pierde ante el navegador aunque los dos suenen.
+        const QList<Mpris::Candidate> list{candidate("brave.instance1", true), candidate("plasma-browser-integration", true), candidate("vlc", false)};
+
+        QCOMPARE(Mpris::best(list, {})->service, QStringLiteral("org.mpris.MediaPlayer2.brave.instance1"));
+        QCOMPARE(Mpris::best({candidate("plasma-browser-integration", true), candidate("brave.instance1", true)}, {})->service, QStringLiteral("org.mpris.MediaPlayer2.brave.instance1"));
+        QCOMPARE(Mpris::best({candidate("vlc", false), candidate("spotify", true)}, {})->service, QStringLiteral("org.mpris.MediaPlayer2.spotify"));
+        // El elegido manda, y si ya no está se vuelve al que suena.
+        QCOMPARE(Mpris::best(list, "org.mpris.MediaPlayer2.vlc")->service, QStringLiteral("org.mpris.MediaPlayer2.vlc"));
+        QCOMPARE(Mpris::best(list, "org.mpris.MediaPlayer2.cerrado")->service, QStringLiteral("org.mpris.MediaPlayer2.brave.instance1"));
+        // Nada suena: el primero con pista.
+        QCOMPARE(Mpris::best({candidate("vlc", false), candidate("mpv", false)}, {})->service, QStringLiteral("org.mpris.MediaPlayer2.vlc"));
+        QCOMPARE(Mpris::shortName("org.mpris.MediaPlayer2.firefox.instance_1_23"), QStringLiteral("firefox"));
+        QCOMPARE(Mpris::shortName("org.mpris.MediaPlayer2.brave.instance4175"), QStringLiteral("brave"));
     }
 
     void desktopEntriesAreParsed()

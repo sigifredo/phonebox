@@ -42,6 +42,7 @@ add_library(phonebox-app STATIC
     include/LooseJson.hpp
     include/MediaArt.hpp
     include/MediaControl.hpp
+    include/Mpris.hpp
     include/NotificationBridge.hpp
     include/OneTimeCode.hpp
     include/OptionsForm.hpp
@@ -117,6 +118,7 @@ add_library(phonebox-app STATIC
     src/LooseJson.cpp
     src/MediaArt.cpp
     src/MediaControl.cpp
+    src/Mpris.cpp
     src/NotificationBridge.cpp
     src/OneTimeCode.cpp
     src/OptionsForm.cpp
@@ -163,6 +165,8 @@ elseif(APPLE)
     target_sources(phonebox-app PRIVATE src/HostMetrics_mac.cpp src/KeySender_mac.cpp)
 else()
     target_sources(phonebox-app PRIVATE src/HostMetrics_linux.cpp src/KeySender_linux.cpp)
+    target_link_libraries(phonebox-app PUBLIC Qt6::DBus)
+    target_compile_definitions(phonebox-app PUBLIC PHONEBOX_HAS_DBUS)
 endif()
 
 # Una sola copia: los JSON del agente .NET se incorporan por recursos hasta que este lo reemplace.

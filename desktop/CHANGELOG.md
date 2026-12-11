@@ -32,6 +32,8 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Cambiado
 
+- Los medios en Linux se leen y se controlan por MPRIS con QtDBus (`Mpris`), sin `playerctl`: ya no hace falta instalar nada para ver lo que suena en Brave, Spotify o VLC.
+
 - El código QR y el enlace de emparejamiento usan `phonebox://pair?...`, que abre la app directamente: ya no pasan por la página de GitHub Pages ni se ofrece la dirección de descarga del APK en `/api/pair/start`.
 
 ### Corregido

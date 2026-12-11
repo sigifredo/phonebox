@@ -146,12 +146,12 @@ Rama `feat/qt-desktop` creada desde `main`. Los commits siguen Conventional Comm
 
 ### Etapa 4: PC y medios
 
-**Estado: hecha en Linux.** Hechas: volumen general y por aplicación (`wpctl`/`pactl`), medios con cambio de reproductor y carátula (`playerctl`), procesos con iconos (`/proc`), apps (`.desktop`), historial del portapapeles, baterías, el puente `/api/bridge/*`, el motor de reglas, la protección de carga (atajos o Home Assistant), la privacidad de micrófono y cámara, la batería del teléfono y las rutas de tiempo de uso (que, como en .NET, solo registran en Windows). Las condiciones de reglas que leen datos de etapas 6 y 7 (sesión, calendario, OBS, cuotas, CI, sitios web) se cumplirán cuando existan esas fuentes. `notify-send` no está instalado en todas las máquinas y las reglas de app al frente e inactividad solo funcionan en X11. Windows no tiene implementación de volumen, medios, procesos ni apps; el código de macOS no se ha compilado.
+**Estado: hecha en Linux.** Hechas: volumen general y por aplicación (`wpctl`/`pactl`), medios con cambio de reproductor y carátula (MPRIS por QtDBus), procesos con iconos (`/proc`), apps (`.desktop`), historial del portapapeles, baterías, el puente `/api/bridge/*`, el motor de reglas, la protección de carga (atajos o Home Assistant), la privacidad de micrófono y cámara, la batería del teléfono y las rutas de tiempo de uso (que, como en .NET, solo registran en Windows). Las condiciones de reglas que leen datos de etapas 6 y 7 (sesión, calendario, OBS, cuotas, CI, sitios web) se cumplirán cuando existan esas fuentes. `notify-send` no está instalado en todas las máquinas y las reglas de app al frente e inactividad solo funcionan en X11. Windows no tiene implementación de volumen, medios, procesos ni apps; el código de macOS no se ha compilado.
 
 - Procesos y apps: lista, iconos, abrir y matar.
 - Medios y volumen:
   - Windows con `Windows.Media.Control` y WASAPI.
-  - Linux con `playerctl` y `pactl` o `wpctl`.
+  - Linux con MPRIS por QtDBus, y `pactl` o `wpctl`.
   - macOS con `MacMedia`.
 - Puente de portapapeles y notificaciones: `/api/bridge/*` con su SSE y la repetición de eventos.
 - Historial del portapapeles.

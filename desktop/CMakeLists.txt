@@ -42,6 +42,11 @@ if(PHONEBOX_SANITIZE)
 endif()
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Network Widgets)
+
+# Los reproductores de Linux se leen por MPRIS sobre D-Bus.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    find_package(Qt6 6.8 REQUIRED COMPONENTS DBus)
+endif()
 qt_standard_project_setup(REQUIRES 6.8)
 
 # El certificado TLS del agente (ECDSA P-256, autofirmado) y su archivo PKCS#12 los crea OpenSSL.

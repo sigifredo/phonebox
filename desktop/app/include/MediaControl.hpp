@@ -16,7 +16,7 @@
 #include <optional>
 
 /**
- * @brief Lo que suena en el equipo y sus controles, con `playerctl` (MPRIS) en Linux.
+ * @brief Lo que suena en el equipo y sus controles, por MPRIS (QtDBus) en Linux.
  *
  * macOS y Windows todavía no tienen implementación: el panel muestra «nada suena».
  */
@@ -51,9 +51,6 @@ public:
 
     QJsonValue json();
 
-    /// @brief Lee una línea de `playerctl metadata --format` con los campos separados por 0x1F.
-    static std::optional<Snapshot> parse(const QString &line);
-
     /// @brief Pasa al reproductor siguiente (@p step 1) o anterior (@p step -1) de los que hay. false si hay menos de dos.
     bool select(int step);
 
@@ -62,8 +59,9 @@ private:
     std::optional<Snapshot> cached_;
     qint64 cachedAt_ = 0;
     QString selected_;
+    QString shown_;
 
-    QStringList playerArgs() const;
+    QString target();
 };
 
 #endif
