@@ -185,8 +185,29 @@ QList<Mpris::Candidate> Mpris::readAll()
     QList<Candidate> out;
 
     for (const QString &service : services())
+    {
+        // `playerctld` solo repite al último reproductor que sonó: no es otra fuente.
+        if (service.startsWith(Prefix + QStringLiteral("playerctld")))
+            continue;
+
         if (const std::optional<MediaControl::Snapshot> media = read(service))
             out.append(Candidate{*media, service});
+    }
+
+    // La integración de Plasma es una fuente más (otra pestaña del navegador), salvo que enseñe lo mismo que otro reproductor.
+    for (qsizetype i = out.size() - 1; i >= 0; --i)
+    {
+        if (!isMirror(out[i].service))
+            continue;
+
+        for (const Candidate &other : out)
+            if (!isMirror(other.service) && other.media.title == out[i].media.title && other.media.artist == out[i].media.artist)
+            {
+                out.removeAt(i);
+
+                break;
+            }
+    }
 
     return out;
 }

@@ -57,7 +57,14 @@ std::optional<MediaControl::Snapshot> MediaControl::current()
     cachedAt_ = now;
     cached_.reset();
 
-    if (const std::optional<Mpris::Candidate> best = Mpris::best(Mpris::readAll(), selected_))
+    const QList<Mpris::Candidate> all = Mpris::readAll();
+
+    players_.clear();
+
+    for (const Mpris::Candidate &candidate : all)
+        players_.append(candidate.service);
+
+    if (const std::optional<Mpris::Candidate> best = Mpris::best(all, selected_))
     {
         cached_ = best->media;
         shown_ = best->service;
@@ -79,12 +86,14 @@ QJsonValue MediaControl::json()
     if (!media)
         return QJsonValue(QJsonValue::Null);
 
-    return QJsonObject{{"app", media->app}, {"title", media->title}, {"artist", media->artist}, {"album", media->album}, {"playing", media->playing}, {"posMs", static_cast<double>(media->posMs)}, {"durMs", static_cast<double>(media->durMs)}, {"artId", art_.id()}, {"canSeek", media->canSeek}, {"playbackRate", 1.0}};
+    return QJsonObject{{"app", media->app}, {"title", media->title}, {"artist", media->artist}, {"album", media->album}, {"playing", media->playing}, {"posMs", static_cast<double>(media->posMs)}, {"durMs", static_cast<double>(media->durMs)}, {"artId", art_.id()}, {"canSeek", media->canSeek}, {"playbackRate", 1.0}, {"players", static_cast<int>(players_.size())}, {"playerIndex", qMax<qsizetype>(0, players_.indexOf(shown_))}};
 }
 
 bool MediaControl::select(int step)
 {
-    const QStringList players = Mpris::services();
+    current();
+
+    const QStringList players = players_;
 
     if (players.size() < 2)
         return false;
@@ -104,7 +113,7 @@ bool MediaControl::select(int step)
 QString MediaControl::target()
 {
     // Un reproductor elegido que se cerró vuelve a ser el que suena.
-    if (!selected_.isEmpty() && Mpris::services().contains(selected_))
+    if (!selected_.isEmpty() && players_.contains(selected_))
         return selected_;
 
     current();

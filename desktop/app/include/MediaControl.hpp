@@ -58,6 +58,7 @@ private:
     MediaArt art_;
     std::optional<Snapshot> cached_;
     qint64 cachedAt_ = 0;
+    QStringList players_;
     QString selected_;
     QString shown_;
 
