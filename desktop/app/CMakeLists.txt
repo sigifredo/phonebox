@@ -47,6 +47,7 @@ add_library(phonebox-app STATIC
     include/HttpRequest.hpp
     include/HttpResponse.hpp
     include/HttpServer.hpp
+    include/ImmichClient.hpp
     include/JpegSplitter.hpp
     include/KeySender.hpp
     include/Lan.hpp
@@ -146,6 +147,7 @@ add_library(phonebox-app STATIC
     src/HttpRequest.cpp
     src/HttpResponse.cpp
     src/HttpServer.cpp
+    src/ImmichClient.cpp
     src/JpegSplitter.cpp
     src/KeySender.cpp
     src/Lan.cpp

@@ -1,6 +1,7 @@
 
 
 // own
+#include <ImmichClient.hpp>
 #include <PhotoFrame.hpp>
 
 // qt
@@ -47,6 +48,22 @@ private slots:
         // con otra clave los ids cambian: no se pueden adivinar nombres de archivo
         QVERIFY(top[0].id != other[0].id);
         QVERIFY(!top[0].id.contains(QStringLiteral("a.jpg")));
+    }
+
+    void immichAddressesAreChecked()
+    {
+        QCOMPARE(ImmichClient::parseServer(QStringLiteral(" http://192.168.1.10:2283// ")).toString(), QStringLiteral("http://192.168.1.10:2283/"));
+        QVERIFY(ImmichClient::parseServer(QStringLiteral("ftp://host")).isEmpty());
+        QVERIFY(ImmichClient::parseServer(QStringLiteral("http://user:pw@host")).isEmpty());
+        QVERIFY(ImmichClient::parseServer(QStringLiteral("http://host/?a=1")).isEmpty());
+        QVERIFY(ImmichClient::parseServer(QString()).isEmpty());
+    }
+
+    void immichTransientErrors()
+    {
+        QVERIFY(ImmichClient::isTransient(QStringLiteral("The Immich server can't be reached")));
+        QVERIFY(ImmichClient::isTransient(QStringLiteral("The Immich server answered 503")));
+        QVERIFY(!ImmichClient::isTransient(QStringLiteral("The Immich server rejected the API key")));
     }
 };
 

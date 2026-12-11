@@ -311,6 +311,49 @@ void Agent::handle(const HttpRequest &request, HttpResponder responder)
         return;
     }
 
+    // El marco de fotos: los ids y luego cada foto, reducida. La foto de Immich espera a la red: responde cuando llega.
+    if (routed.method == QLatin1String("GET") && routed.path.startsWith(QStringLiteral("/api/photos")))
+    {
+        if (routed.path == QLatin1String("/api/photos"))
+        {
+            const PhotoFrame::Listing listing = photos_.list();
+
+            responder.send(HttpResponse::json(QJsonObject{{"ids", QJsonArray::fromStringList(listing.ids)}, {"error", listing.error.isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(listing.error)}, {"scanning", listing.scanning}}));
+
+            return;
+        }
+
+        const QStringList parts = routed.path.mid(QStringLiteral("/api/photos/").size()).split(QLatin1Char('/'));
+
+        if (parts.size() == 2 && parts[1] == QLatin1String("name"))
+        {
+            const QString name = photos_.nameOf(parts[0], routed.queryValue(QStringLiteral("widget")));
+
+            responder.send(HttpResponse::json(QJsonObject{{"name", name.isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(name)}}));
+
+            return;
+        }
+
+        if (parts.size() == 1)
+        {
+            photos_.picture(parts[0], [responder](PhotoFrame::Picture picture) mutable {
+                if (picture.bytes.isEmpty())
+                {
+                    responder.send(HttpResponse::json(QJsonObject{{"error", picture.error}}, 404));
+
+                    return;
+                }
+
+                HttpResponse response = HttpResponse::bytes(picture.bytes, picture.type);
+
+                response.headers.append({QStringLiteral("Cache-Control"), QStringLiteral("private, max-age=86400")});
+                responder.send(response);
+            });
+
+            return;
+        }
+    }
+
     // El proxy de feeds espera a la red: responde cuando termina, sin bloquear al resto.
     if (routed.method == QLatin1String("GET") && routed.path.compare(QStringLiteral("/api/proxy"), Qt::CaseInsensitive) == 0)
     {
@@ -522,40 +565,6 @@ HttpResponse Agent::route(const HttpRequest &request)
             bands.append(band);
 
         return HttpResponse::json(QJsonObject{{"shown", shown}, {"active", spectrum_.active()}, {"fps", SpectrumAnalyzer::Fps}, {"b", shown && !bands.isEmpty() ? QJsonValue(bands) : QJsonValue(QJsonValue::Null)}});
-    }
-
-    // El marco de fotos: los ids de las fotos de la carpeta y luego cada foto, reducida.
-    if (get && path == QLatin1String("/api/photos"))
-    {
-        const PhotoFrame::Listing listing = photos_.list();
-
-        return HttpResponse::json(QJsonObject{{"ids", QJsonArray::fromStringList(listing.ids)}, {"error", listing.error.isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(listing.error)}, {"scanning", false}});
-    }
-
-    if (get && path.startsWith(QStringLiteral("/api/photos/")))
-    {
-        const QStringList parts = path.mid(QStringLiteral("/api/photos/").size()).split(QLatin1Char('/'));
-
-        if (parts.size() == 2 && parts[1] == QLatin1String("name"))
-        {
-            const QString name = photos_.nameOf(parts[0], request.queryValue(QStringLiteral("widget")));
-
-            return HttpResponse::json(QJsonObject{{"name", name.isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(name)}});
-        }
-
-        if (parts.size() == 1)
-        {
-            const PhotoFrame::Picture picture = photos_.picture(parts[0]);
-
-            if (picture.bytes.isEmpty())
-                return HttpResponse::json(QJsonObject{{"error", picture.error}}, 404);
-
-            HttpResponse response = HttpResponse::bytes(picture.bytes, picture.type);
-
-            response.headers.append({QStringLiteral("Cache-Control"), QStringLiteral("private, max-age=86400")});
-
-            return response;
-        }
     }
 
     // La cámara de un widget: la última imagen en JPEG, o un estado si no hay una fresca.

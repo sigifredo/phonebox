@@ -18,7 +18,7 @@ class QLineEdit;
 class QWidget;
 
 /**
- * @brief Pantalla: cómo se ve y se comporta el panel (`display`), el modo noche (`night`) y el clima (`weather`).
+ * @brief Pantalla: cómo se ve y se comporta el panel (`display`), el modo noche (`night`) y el clima (`weather`) y el origen de las fotos (`photos`).
  *
  * Los campos salen de una tabla; lo que la sección tiene y aquí no se edita (por ejemplo `wallpaper`) se conserva al guardar.
  */
@@ -43,6 +43,7 @@ private:
         QString kind;
     };
 
+    QLabel *albumMessage_;
     QLineEdit *city_;
     QList<Field> fields_;
     QNetworkAccessManager network_;
@@ -51,6 +52,7 @@ private:
     void addField(class QFormLayout *form, const QString &section, const QString &key, const QString &label, const QString &kind, const QList<QPair<QString, QString>> &choices = {}, double min = 0, double max = 0);
 
 private slots:
+    void listAlbums();
     void searchCity();
 };
 

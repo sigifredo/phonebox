@@ -2,6 +2,7 @@
 
 // own
 #include <DisplayPage.hpp>
+#include <ImmichClient.hpp>
 #include <Texts.hpp>
 
 // qt
@@ -31,6 +32,7 @@ namespace
 
 DisplayPage::DisplayPage(QWidget *parent)
     : SettingsPage(parent)
+    , albumMessage_(new QLabel)
     , city_(new QLineEdit)
     , searchMessage_(new QLabel)
 {
@@ -104,6 +106,21 @@ DisplayPage::DisplayPage(QWidget *parent)
     form->addRow(search);
     form->addRow(searchMessage_);
     connect(search, &QPushButton::clicked, this, &DisplayPage::searchCity);
+
+    form = group(section("Fotos", "Photos", "Photos"));
+    addField(form, "photos", "source", Texts::txt("Origen de las fotos", "Photo source", "Source des photos"), "choice", Choices{{"folder", Texts::txt("Una carpeta de este equipo", "A folder on this computer", "Un dossier de cet ordinateur")}, {"immich", "Immich"}});
+    addField(form, "photos", "folder", Texts::txt("Carpeta", "Folder", "Dossier"), "text");
+    addField(form, "photos", "subfolders", Texts::txt("Incluir las subcarpetas", "Include subfolders", "Inclure les sous-dossiers"), "bool");
+    addField(form, "photos", "immichUrl", Texts::txt("Servidor de Immich (http://192.168.1.10:2283)", "Immich server (http://192.168.1.10:2283)", "Serveur Immich (http://192.168.1.10:2283)"), "text");
+    addField(form, "photos", "immichKey", Texts::txt("Clave de API de Immich", "Immich API key", "Clé d'API Immich"), "text");
+    addField(form, "photos", "immichAlbum", Texts::txt("Álbum de Immich", "Immich album", "Album Immich"), "choice");
+
+    // Los álbumes se piden solo cuando el usuario lo pide: nada sale a la red por sí solo.
+    auto *albums = new QPushButton(Texts::txt("Buscar los álbumes del servidor", "List the server's albums", "Lister les albums du serveur"));
+
+    form->addRow(albums);
+    form->addRow(albumMessage_);
+    connect(albums, &QPushButton::clicked, this, &DisplayPage::listAlbums);
 
     layout->addStretch();
     scroll->setWidget(content);
@@ -228,6 +245,69 @@ void DisplayPage::addField(QFormLayout *form, const QString &sectionName, const 
 
     form->addRow(label, field.editor);
     fields_.append(field);
+}
+
+void DisplayPage::listAlbums()
+{
+    QString url;
+    QString key;
+    QComboBox *box = nullptr;
+
+    for (const Field &field : fields_)
+    {
+        if (field.section != QLatin1String("photos"))
+            continue;
+
+        if (field.key == QLatin1String("immichUrl"))
+            url = static_cast<QLineEdit *>(field.editor)->text();
+        else if (field.key == QLatin1String("immichKey"))
+            key = static_cast<QLineEdit *>(field.editor)->text().trimmed();
+        else if (field.key == QLatin1String("immichAlbum"))
+            box = static_cast<QComboBox *>(field.editor);
+    }
+
+    const QUrl server = ImmichClient::parseServer(url);
+
+    if (server.isEmpty())
+    {
+        albumMessage_->setText(Texts::txt("Escribe la dirección del servidor, como http://192.168.1.10:2283.", "Enter the server address, like http://192.168.1.10:2283.", "Saisissez l'adresse du serveur, comme http://192.168.1.10:2283."));
+
+        return;
+    }
+
+    if (key.isEmpty() || box == nullptr)
+    {
+        albumMessage_->setText(Texts::txt("Escribe la clave de API.", "Enter an API key.", "Saisissez la clé d'API."));
+
+        return;
+    }
+
+    albumMessage_->setText(Texts::txt("Buscando…", "Searching…", "Recherche…"));
+
+    auto *client = new ImmichClient(network_, server, key);
+
+    client->albums([this, client, box](QList<ImmichClient::Album> albums, QString error)
+                   {
+                       delete client;
+
+                       if (!error.isEmpty())
+                       {
+                           albumMessage_->setText(error);
+
+                           return;
+                       }
+
+                       const QString current = box->currentData().toString();
+
+                       box->clear();
+
+                       for (const ImmichClient::Album &album : albums)
+                           box->addItem(QStringLiteral("%1 (%2)").arg(album.name).arg(album.count), album.id);
+
+                       box->setCurrentIndex(qMax(0, box->findData(current)));
+                       albumMessage_->setText(Texts::txt("%1 álbumes.", "%1 albums.", "%1 albums.").arg(albums.size()));
+                       emit changed();
+                   });
 }
 
 void DisplayPage::searchCity()
