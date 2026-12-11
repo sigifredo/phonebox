@@ -6,16 +6,24 @@ add_library(phonebox-app STATIC
     include/AdbClient.hpp
     include/AdbReverse.hpp
     include/Agent.hpp
+    include/AppAudio.hpp
     include/AppCatalog.hpp
     include/AppPaths.hpp
     include/AudioControl.hpp
+    include/AutomationApi.hpp
     include/Autostart.hpp
     include/BatteryList.hpp
+    include/BridgeApi.hpp
+    include/BridgeEventStream.hpp
+    include/BridgeStream.hpp
     include/BrowserGuard.hpp
+    include/ChargeGuard.hpp
+    include/ClipboardBridge.hpp
     include/ClipboardHistory.hpp
     include/CommandLine.hpp
     include/ConfigStore.hpp
     include/ConnectionPage.hpp
+    include/DesktopProbes.hpp
     include/DisplayPage.hpp
     include/EventStream.hpp
     include/FeedProxy.hpp
@@ -30,20 +38,26 @@ add_library(phonebox-app STATIC
     include/Lan.hpp
     include/Log.hpp
     include/LooseJson.hpp
+    include/MediaArt.hpp
     include/MediaControl.hpp
+    include/NotificationBridge.hpp
+    include/OneTimeCode.hpp
     include/OptionsForm.hpp
     include/PageCanvas.hpp
     include/PagesPage.hpp
     include/PairingApi.hpp
     include/PairingCodes.hpp
     include/PcApi.hpp
+    include/PhoneBattery.hpp
     include/PhoneRegistry.hpp
+    include/PrivacyMonitor.hpp
     include/ProcessList.hpp
     include/PushStore.hpp
     include/QrCode.hpp
     include/QrView.hpp
     include/RequestGate.hpp
     include/Restart.hpp
+    include/RuleEngine.hpp
     include/SettingsPage.hpp
     include/SettingsWindow.hpp
     include/Shortcuts.hpp
@@ -64,16 +78,24 @@ add_library(phonebox-app STATIC
     src/AdbClient.cpp
     src/AdbReverse.cpp
     src/Agent.cpp
+    src/AppAudio.cpp
     src/AppCatalog.cpp
     src/AppPaths.cpp
     src/AudioControl.cpp
+    src/AutomationApi.cpp
     src/Autostart.cpp
     src/BatteryList.cpp
+    src/BridgeApi.cpp
+    src/BridgeEventStream.cpp
+    src/BridgeStream.cpp
     src/BrowserGuard.cpp
+    src/ChargeGuard.cpp
+    src/ClipboardBridge.cpp
     src/ClipboardHistory.cpp
     src/CommandLine.cpp
     src/ConfigStore.cpp
     src/ConnectionPage.cpp
+    src/DesktopProbes.cpp
     src/DisplayPage.cpp
     src/EventStream.cpp
     src/FeedProxy.cpp
@@ -87,20 +109,26 @@ add_library(phonebox-app STATIC
     src/Lan.cpp
     src/Log.cpp
     src/LooseJson.cpp
+    src/MediaArt.cpp
     src/MediaControl.cpp
+    src/NotificationBridge.cpp
+    src/OneTimeCode.cpp
     src/OptionsForm.cpp
     src/PageCanvas.cpp
     src/PagesPage.cpp
     src/PairingApi.cpp
     src/PairingCodes.cpp
     src/PcApi.cpp
+    src/PhoneBattery.cpp
     src/PhoneRegistry.cpp
+    src/PrivacyMonitor.cpp
     src/ProcessList.cpp
     src/PushStore.cpp
     src/QrCode.cpp
     src/QrView.cpp
     src/RequestGate.cpp
     src/Restart.cpp
+    src/RuleEngine.cpp
     src/SettingsWindow.cpp
     src/Shortcuts.cpp
     src/ShortcutsPage.cpp

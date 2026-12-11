@@ -1,6 +1,7 @@
 
 
 // own
+#include <AppAudio.hpp>
 #include <AppCatalog.hpp>
 #include <AudioControl.hpp>
 #include <BatteryList.hpp>
@@ -100,6 +101,22 @@ HttpResponse PcApi::handle(const HttpRequest &request, Context &context, bool &h
         if (!anyWidget(context.config, QStringLiteral("media"), QStringLiteral("volume")))
             return HttpResponse::error(404, QStringLiteral("not found"));
 
+        // El volumen de la app que suena, no el del equipo; sin flujo propio, el general.
+        const std::optional<MediaControl::Snapshot> playing = context.media.current();
+        const QString op = request.queryValue(QStringLiteral("op"));
+        bool hasLevel = false;
+        const int level = request.queryValue(QStringLiteral("level")).toInt(&hasLevel);
+
+        if (playing && !playing->app.isEmpty() && AppAudio::read(playing->app))
+        {
+            const std::optional<AppAudio::Level> applied = AppAudio::set(playing->app, hasLevel ? level : -1, op);
+
+            if (!applied)
+                return HttpResponse::json(QJsonObject{{"error", QStringLiteral("The playing app's volume could not be changed.")}}, 500);
+
+            return HttpResponse::json(QJsonObject{{"volume", applied->volume}, {"muted", applied->muted}, {"canControl", true}, {"perApp", true}});
+        }
+
         if (!applyVolume(request, context.audio))
             return HttpResponse::error(400, QStringLiteral("bad request"));
 
@@ -110,8 +127,30 @@ HttpResponse PcApi::handle(const HttpRequest &request, Context &context, bool &h
         return HttpResponse::json(out);
     }
 
+    // «Reproduciendo» pasa de un reproductor a otro.
     if (post && path == QLatin1String("/api/media/select"))
-        return HttpResponse::error(404, QStringLiteral("not found"));
+    {
+        if (!anyWidget(context.config, QStringLiteral("media"), QStringLiteral("volume")))
+            return HttpResponse::error(404, QStringLiteral("not found"));
+
+        bool ok = false;
+        const int step = request.queryValue(QStringLiteral("step")).toInt(&ok);
+
+        if (!context.media.select(ok ? step : 1))
+            return HttpResponse::error(400, QStringLiteral("bad request"));
+
+        return HttpResponse::json(QJsonObject{{"ok", true}, {"media", context.media.json()}});
+    }
+
+    if (get && path == QLatin1String("/api/art"))
+    {
+        const QByteArray art = context.media.artBytes();
+
+        if (art.isEmpty())
+            return HttpResponse::error(404, QStringLiteral("not found"));
+
+        return HttpResponse::bytes(art, context.media.artMime());
+    }
 
     if (post && Lan::underPath(path, QStringLiteral("/api/media")) && path.size() > QStringLiteral("/api/media/").size())
     {

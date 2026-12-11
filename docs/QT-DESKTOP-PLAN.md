@@ -136,7 +136,7 @@ Rama `feat/qt-desktop` creada desde `main`. Los commits siguen Conventional Comm
 
 ### Etapa 3: ventana de ajustes completa (sustituye a settings.html)
 
-**Estado: hecha en parte, en Linux.** Hechas: General, Conexión, Páginas (lienzo, plantillas, opciones de los widgets), Pantalla con noche y clima, y Atajos. Faltan: las subidas (las rutas del agente aún no existen), el editor de reglas, los campos de `display` que no están en la tabla de `DisplayPage`, las traducciones con Qt Linguist (hoy `Texts::txt` en es, en y fr) y los editores propios de los tipos de opción de integraciones (se editan como JSON). No se ha visto en Windows ni macOS.
+**Estado: hecha en Linux, salvo lo que sigue.** Hechas: volumen general y por aplicación (`wpctl`/`pactl`), medios con cambio de reproductor y carátula (`playerctl`), procesos (`/proc`), apps (`.desktop`), historial del portapapeles, baterías, el puente `/api/bridge/*`, el motor de reglas, la protección de carga por atajos, la privacidad de micrófono y cámara y la batería del teléfono. Faltan: el tiempo de uso, los iconos de procesos, la protección de carga con Home Assistant y las condiciones de reglas que dependen de etapas posteriores (sesión, calendario, OBS, cuotas, CI, sitios web). `notify-send` no está instalado en todas las máquinas y las reglas de app al frente e inactividad solo funcionan en X11. Windows no tiene implementación de volumen, medios, procesos ni apps; el código de macOS no se ha compilado.
 
 - **Editor de páginas:** arrastrar y redimensionar widgets, y plantillas de `templates.json`.
 - **Opciones de los widgets:** se generan a partir de `widgets.json`.

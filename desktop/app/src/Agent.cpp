@@ -2,11 +2,17 @@
 
 // own
 #include <Agent.hpp>
+#include <AppAudio.hpp>
 #include <AppPaths.hpp>
+#include <AutomationApi.hpp>
+#include <BatteryList.hpp>
+#include <BridgeApi.hpp>
+#include <BridgeEventStream.hpp>
 #include <FeedProxy.hpp>
 #include <Lan.hpp>
 #include <LooseJson.hpp>
 #include <PcApi.hpp>
+#include <PhoneBattery.hpp>
 #include <Shortcuts.hpp>
 #include <ShortcutValues.hpp>
 #include <WakeOnLan.hpp>
@@ -42,11 +48,19 @@ namespace
 
 Agent::Agent(int port, QObject *parent)
     : QObject(parent)
+    , charge_(ChargeGuard::Hooks{{}, [this] { return config_.get().value(QStringLiteral("charge")).toObject(); }, [this](const QString &id) { return Shortcuts::run(config_.get(), id); }, [] { return PhoneBattery::last(); }})
     , clipboard_([this] { return PcApi::clipboardRecording(config_); })
+    , clipboardBridge_(bridgeStream_, [this] { return bridgeSwitch(QStringLiteral("clipboard")); })
     , config_(AppPaths::configPath())
+    , desktop_()
     , port_(port)
+    , privacy_([this] { return privacyWanted(); })
     , push_(AppPaths::configDir() + QStringLiteral("/data.json"))
+    , rules_(push_, ruleProbes(), ruleActions())
 {
+    // Las notificaciones del teléfono solo si el sistema sabe mostrarlas.
+    if (NotificationBridge::supported())
+        notifications_ = std::make_unique<NotificationBridge>(&clipboardBridge_, [this] { return QPair<bool, bool>(bridgeSwitch(QStringLiteral("notifications")), bridgeSwitch(QStringLiteral("copyCodes"))); }, &NotificationBridge::showWithNotifySend);
 }
 
 Agent::~Agent() { stop(); }
@@ -161,6 +175,8 @@ QString Agent::via() const
     return QDateTime::currentMSecsSinceEpoch() - phoneSeenAt_ < PhoneSeenMs && phoneSeenAt_ > 0 ? QStringLiteral("Wi-Fi") : QString();
 }
 
+bool Agent::bridgeSwitch(const QString &name) const { return config_.get().value(QStringLiteral("bridge")).toObject().value(name).toBool(); }
+
 QJsonObject Agent::catalog() const
 {
     return QJsonObject{{"cols", ConfigStore::Cols}, {"rows", 6}, {"maxRows", ConfigStore::MaxRows}, {"widgets", readResource(QStringLiteral("widgets.json"))}, {"templates", readResource(QStringLiteral("templates.json"))}};
@@ -198,6 +214,21 @@ void Agent::handle(const HttpRequest &request, HttpResponder responder)
         return;
     }
 
+    // El flujo del puente: solo mientras el puente de portapapeles esté encendido.
+    if (routed.method == QLatin1String("GET") && routed.path == QLatin1String("/api/bridge/stream"))
+    {
+        if (!bridgeSwitch(QStringLiteral("clipboard")))
+        {
+            responder.send(HttpResponse::json(QJsonObject{{"error", QStringLiteral("off")}}, 403));
+
+            return;
+        }
+
+        new BridgeEventStream(routed, responder, bridgeStream_, *gate_, [this] { return bridgeSwitch(QStringLiteral("clipboard")); }, this);
+
+        return;
+    }
+
     // El proxy de feeds espera a la red: responde cuando termina, sin bloquear al resto.
     if (routed.method == QLatin1String("GET") && routed.path.compare(QStringLiteral("/api/proxy"), Qt::CaseInsensitive) == 0)
     {
@@ -228,6 +259,33 @@ QJsonObject Agent::info() const
         {"webviewProblem", QJsonValue(QJsonValue::Null)},
         {"bridgeRefused", false},
     };
+}
+
+QJsonValue Agent::mediaAudio() const
+{
+    // Solo mientras un widget «Reproduciendo» permite la fila de volumen; y como mucho una lectura de `pactl` por segundo.
+    bool allowed = false;
+
+    for (const QJsonObject &widget : config_.widgets(QStringLiteral("media")))
+        allowed = allowed || widget.value(QStringLiteral("options")).toObject().value(QStringLiteral("volume")).toBool();
+
+    const std::optional<MediaControl::Snapshot> playing = allowed ? media_.current() : std::nullopt;
+
+    if (!playing || playing->app.isEmpty())
+        return QJsonValue(QJsonValue::Null);
+
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+
+    if (now - mediaAudioAt_ >= 800 || mediaAudioApp_ != playing->app)
+    {
+        const std::optional<AppAudio::Level> level = AppAudio::read(playing->app);
+
+        mediaAudio_ = level ? QJsonValue(QJsonObject{{"volume", level->volume}, {"muted", level->muted}, {"canControl", true}}) : QJsonValue(QJsonValue::Null);
+        mediaAudioApp_ = playing->app;
+        mediaAudioAt_ = now;
+    }
+
+    return mediaAudio_;
 }
 
 QJsonArray Agent::phonesJson() const
@@ -281,6 +339,35 @@ QJsonArray Agent::phonesJson() const
         out.append(item);
 
     return out;
+}
+
+QPair<bool, bool> Agent::privacyWanted() const
+{
+    bool mic = false;
+    bool camera = false;
+
+    // Un widget «En el aire» (o «Estado de la reunión») de una página activa, y una regla sobre el micrófono o la cámara.
+    for (const QString &type : {QStringLiteral("onair"), QStringLiteral("meeting-status")})
+        for (const QJsonObject &widget : config_.widgets(type))
+        {
+            const QString source = widget.value(QStringLiteral("options")).toObject().value(QStringLiteral("source")).toString();
+
+            mic = mic || source.isEmpty() || source == QLatin1String("both") || source == QLatin1String("mic");
+            camera = camera || source.isEmpty() || source == QLatin1String("both") || source == QLatin1String("camera");
+        }
+
+    for (const QJsonValue &value : config_.get().value(QStringLiteral("rules")).toArray())
+    {
+        const QJsonObject rule = value.toObject();
+
+        if (!rule.value(QStringLiteral("enabled")).toBool(true))
+            continue;
+
+        mic = mic || rule.value(QStringLiteral("when")).toString() == QLatin1String("mic-in-use");
+        camera = camera || rule.value(QStringLiteral("when")).toString() == QLatin1String("camera-in-use");
+    }
+
+    return {mic, camera};
 }
 
 HttpResponse Agent::route(const HttpRequest &request)
@@ -349,6 +436,20 @@ HttpResponse Agent::route(const HttpRequest &request)
     if (get && path == QLatin1String("/api/quotas"))
         return HttpResponse::json(QJsonObject{{"providers", QJsonArray()}, {"overview", QJsonValue(QJsonValue::Null)}});
 
+    BridgeApi::Context bridge{clipboardBridge_, config_, notifications_.get()};
+    bool bridgeHandled = false;
+    const HttpResponse bridgeAnswer = BridgeApi::handle(request, bridge, bridgeHandled);
+
+    if (bridgeHandled)
+        return bridgeAnswer;
+
+    AutomationApi::Context automation{charge_, rules_};
+    bool automationHandled = false;
+    const HttpResponse automationAnswer = AutomationApi::handle(request, automation, automationHandled);
+
+    if (automationHandled)
+        return automationAnswer;
+
     PcApi::Context pc{apps_, audio_, clipboard_, config_, media_, processes_};
     bool pcHandled = false;
     const HttpResponse pcAnswer = PcApi::handle(request, pc, pcHandled);
@@ -356,13 +457,43 @@ HttpResponse Agent::route(const HttpRequest &request)
     if (pcHandled)
         return pcAnswer;
 
-    if (method == QLatin1String("POST") && path == QLatin1String("/api/phone/battery"))
-        return HttpResponse::empty(200);
-
     if (method == QLatin1String("POST") && Lan::underPath(path, QStringLiteral("/api/run")) && path.size() > QStringLiteral("/api/run/").size())
         return runShortcut(request, path.mid(QStringLiteral("/api/run/").size()));
 
     return HttpResponse::error(404, QStringLiteral("not found"));
+}
+
+RuleEngine::Actions Agent::ruleActions()
+{
+    RuleEngine::Actions actions;
+
+    actions.rules = [this] { return config_.get().value(QStringLiteral("rules")).toArray(); };
+    actions.runShortcut = [this](const QString &id) { return Shortcuts::run(config_.get(), id); };
+    actions.shortcutState = [this](const QString &id) -> std::optional<bool> {
+        const QJsonValue state = Shortcuts::states(config_.get()).value(id);
+
+        return state.isBool() ? std::optional<bool>(state.toBool()) : std::nullopt;
+    };
+
+    return actions;
+}
+
+RuleEngine::Probes Agent::ruleProbes()
+{
+    RuleEngine::Probes probes;
+
+    probes.batteries = [] { return BatteryList::read(); };
+    probes.cameraApps = [this] { return privacy_.cameraApps(); };
+    probes.cpu = [this] { return monitor_.read().value(QStringLiteral("cpu")).toDouble(); };
+    probes.cpuTemp = [this] { return monitor_.read().value(QStringLiteral("cpuTemp")).toDouble(-1); };
+    probes.frontApp = [this] { return desktop_.frontApp(); };
+    probes.idleSeconds = [this] { return desktop_.idleSeconds(); };
+    probes.media = [this] { return media_.current(); };
+    probes.micApps = [this] { return privacy_.micApps(); };
+    probes.phone = [] { return PhoneBattery::last(); };
+    probes.processes = [this] { return desktop_.processNames(); };
+
+    return probes;
 }
 
 HttpResponse Agent::runShortcut(const HttpRequest &request, const QString &id)
@@ -421,11 +552,11 @@ QJsonObject Agent::stateJson(const QString &) const
         {"pc", monitor_.read()},
         {"media", media_.json()},
         {"audio", audio_.json()},
-        {"mediaAudio", QJsonValue(QJsonValue::Null)},
+        {"mediaAudio", mediaAudio()},
         {"ping", QJsonValue(QJsonValue::Null)},
-        {"rules", QJsonArray()},
-        {"rulesPaused", QJsonValue(QJsonValue::Null)},
-        {"privacy", QJsonValue(QJsonValue::Null)},
+        {"rules", QJsonArray::fromStringList(rules_.active())},
+        {"rulesPaused", rules_.pausedUntil() == 0 ? QJsonValue(QJsonValue::Null) : QJsonValue(static_cast<double>(rules_.pausedUntil()))},
+        {"privacy", privacy_.json()},
         {"obs", QJsonValue(QJsonValue::Null)},
         {"toggles", Shortcuts::states(config)},
         {"cycles", QJsonObject()},

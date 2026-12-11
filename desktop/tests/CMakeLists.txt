@@ -160,3 +160,17 @@ phonebox_add_test(tst_phonebox_pc
     LIBS
         phonebox-app
 )
+
+phonebox_add_test(tst_phonebox_bridge
+    SOURCES
+        tst_phonebox_bridge.cpp
+    LIBS
+        phonebox-app
+)
+
+phonebox_add_test(tst_phonebox_rules
+    SOURCES
+        tst_phonebox_rules.cpp
+    LIBS
+        phonebox-app
+)

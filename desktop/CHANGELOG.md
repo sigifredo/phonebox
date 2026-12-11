@@ -22,7 +22,10 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 - Etapa 3: ventana de ajustes en Qt Widgets (sustituye a `settings.html`) con las secciones General, Conexión (Wi-Fi, claves, emparejamiento con QR), Páginas (lienzo de 12 columnas con arrastre y redimensionado, plantillas y opciones de los widgets generadas desde `widgets.json`), Pantalla (con modo noche y clima, y búsqueda de ciudad en Open-Meteo) y Atajos.
 
-- Etapa 4 (en parte): volumen general (`/api/volume`), medios con controles (`/api/media`, `/api/media/{acción}`), lista y terminación de procesos (`/api/procs*`, solo con un widget de procesos que lo permita), apps instaladas con su icono y apertura por id (`/api/apps*`), historial del portapapeles (`/api/clipboard*`, solo en memoria y solo si un widget lo permite) y baterías de dispositivos (`/api/batteries`). El estado ya trae `media` y `audio`.
+- Etapa 4 (Linux): volumen general (`/api/volume`), medios con controles (`/api/media`, `/api/media/{acción}`), lista y terminación de procesos (`/api/procs*`, solo con un widget de procesos que lo permita), apps instaladas con su icono y apertura por id (`/api/apps*`), historial del portapapeles (`/api/clipboard*`, solo en memoria y solo si un widget lo permite) y baterías de dispositivos (`/api/batteries`). El estado ya trae `media` y `audio`.
+- Etapa 4, puente con el teléfono: portapapeles y notificaciones (`/api/bridge/clipboard`, `/api/bridge/notification`, `/api/bridge/notification/test`) con su flujo SSE `/api/bridge/stream` y la repetición por `Last-Event-ID`; detección y copia de códigos de un solo uso. Las notificaciones se muestran con `notify-send`.
+- Etapa 4, automatización: motor de reglas (`RuleEngine`, con pausa en `/api/rules/pause` y prueba en `/api/rules/test`), batería del teléfono (`/api/phone/battery`), protección de carga por atajos (`/api/charge`, `/api/charge/test`) y privacidad de micrófono y cámara (`privacy` en el estado, leído de ALSA y `/proc`). Las condiciones de sesión, calendario, OBS, cuotas, CI y sitios web aún no se cumplen nunca.
+- Etapa 4, medios: volumen de la app que suena (`/api/media/volume`, con `pactl`), cambio de reproductor (`/api/media/select`) y carátula (`/api/art`).
 
 ### Corregido
 
@@ -30,7 +33,7 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Pendiente
 
-- Etapa 4: puente de portapapeles y notificaciones (`/api/bridge/*`), motor de reglas, protección de carga, privacidad de cámara y micrófono, tiempo de uso, y volumen por aplicación y cambio de reproductor.
+- Etapa 4: tiempo de uso del equipo, iconos de procesos y la protección de carga con Home Assistant.
 - Etapa 4 en Windows: volumen, medios, procesos y apps; en macOS: medios, iconos y baterías. Lo escrito para macOS no se ha compilado.
 
 - Etapa 3: subida de fondo, imágenes, fuente, iconos y sonidos, reglas, y traducciones con Qt Linguist; probar la ventana en Windows y macOS.

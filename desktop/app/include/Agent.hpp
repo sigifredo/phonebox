@@ -7,17 +7,24 @@
 #include <AdbReverse.hpp>
 #include <AppCatalog.hpp>
 #include <AudioControl.hpp>
+#include <BridgeStream.hpp>
+#include <ChargeGuard.hpp>
+#include <ClipboardBridge.hpp>
 #include <ClipboardHistory.hpp>
 #include <ConfigStore.hpp>
+#include <DesktopProbes.hpp>
 #include <EventStream.hpp>
 #include <HttpServer.hpp>
 #include <MediaControl.hpp>
+#include <NotificationBridge.hpp>
 #include <PairingApi.hpp>
 #include <PairingCodes.hpp>
 #include <PhoneRegistry.hpp>
+#include <PrivacyMonitor.hpp>
 #include <ProcessList.hpp>
 #include <PushStore.hpp>
 #include <RequestGate.hpp>
+#include <RuleEngine.hpp>
 #include <SystemMonitor.hpp>
 #include <TlsIdentity.hpp>
 #include <UsbLink.hpp>
@@ -84,8 +91,12 @@ private:
     std::unique_ptr<AdbReverse> adb_;
     mutable AppCatalog apps_;
     mutable AudioControl audio_;
+    BridgeStream bridgeStream_;
+    ChargeGuard charge_;
     ClipboardHistory clipboard_;
+    ClipboardBridge clipboardBridge_;
     ConfigStore config_;
+    DesktopProbes desktop_;
     std::unique_ptr<RequestGate> gate_;
     TlsIdentity identity_;
     int lanConfiguredPort_ = 0;
@@ -93,22 +104,33 @@ private:
     QString lanPortProblem_;
     std::unique_ptr<HttpServer> local_;
     mutable MediaControl media_;
+    mutable QJsonValue mediaAudio_;
+    mutable QString mediaAudioApp_;
+    mutable qint64 mediaAudioAt_ = 0;
     SystemMonitor monitor_;
+    std::unique_ptr<NotificationBridge> notifications_;
     PairingCodes pairing_;
     PhoneRegistry phones_;
     qint64 phoneSeenAt_ = 0;
     int port_;
+    PrivacyMonitor privacy_;
     ProcessList processes_;
     PushStore push_;
+    RuleEngine rules_;
     std::unique_ptr<UsbLink> usb_;
     std::unique_ptr<HttpServer> usbServer_;
     std::unique_ptr<HttpServer> wifi_;
 
+    bool bridgeSwitch(const QString &name) const;
     QJsonObject catalog() const;
     void handle(const HttpRequest &request, HttpResponder responder);
     QJsonObject info() const;
+    QJsonValue mediaAudio() const;
     QJsonArray phonesJson() const;
+    QPair<bool, bool> privacyWanted() const;
     HttpResponse route(const HttpRequest &request);
+    RuleEngine::Actions ruleActions();
+    RuleEngine::Probes ruleProbes();
     HttpResponse runShortcut(const HttpRequest &request, const QString &id);
     QJsonObject stateJson(const QString &device) const;
 };
