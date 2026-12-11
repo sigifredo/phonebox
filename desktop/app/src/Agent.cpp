@@ -20,6 +20,7 @@
 #include <ShortcutValues.hpp>
 #include <WakeOnLan.hpp>
 #include <WebhookApi.hpp>
+#include <WorkBuddyHook.hpp>
 
 // qt
 #include <QDateTime>
@@ -65,6 +66,7 @@ Agent::Agent(int port, QObject *parent)
     , privacy_([this] { return privacyWanted(); })
     , push_(AppPaths::configDir() + QStringLiteral("/data.json"))
     , rules_(push_, ruleProbes(), ruleActions())
+    , sessions_([this] { return config_.get(); })
 {
     // Las notificaciones del teléfono solo si el sistema sabe mostrarlas.
     if (NotificationBridge::supported())
@@ -235,7 +237,9 @@ void Agent::handle(const HttpRequest &request, HttpResponder responder)
     // Un flujo sigue abierto: lo atiende su propio objeto, que se destruye al cerrarse la conexión.
     if (routed.method == QLatin1String("GET") && Lan::underPath(routed.path, QStringLiteral("/api/stream")))
     {
-        new EventStream(routed, responder, push_, *gate_, [this](const QString &device) { return stateJson(device); }, this);
+        auto *stream = new EventStream(routed, responder, push_, *gate_, [this](const QString &device) { return stateJson(device); }, this);
+
+        stream->setWork([this] { return sessions_.workJson(WorkBuddyHook::installed(), config_.get()); });
 
         return;
     }
@@ -461,6 +465,9 @@ HttpResponse Agent::route(const HttpRequest &request)
 
     if (get && path == QLatin1String("/api/wake/macs"))
         return HttpResponse::json(QJsonObject{{"macs", QJsonArray::fromStringList(WakeOnLan::localMacs())}});
+
+    if (get && path == QLatin1String("/api/work"))
+        return HttpResponse::json(sessions_.workJson(WorkBuddyHook::installed(), config_.get()));
 
     if (get && path == QLatin1String("/api/quotas"))
         return HttpResponse::json(QJsonObject{{"providers", QJsonArray()}, {"overview", QJsonValue(QJsonValue::Null)}});

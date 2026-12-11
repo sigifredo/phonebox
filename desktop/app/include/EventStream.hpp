@@ -36,6 +36,9 @@ public:
     /// @brief true si lo abrió la app del teléfono (manda `X-PhoneBox-App`).
     bool isPhone() const;
 
+    /// @brief Lo que se manda como evento `work` (sesiones, GitHub...) cada dos segundos y solo cuando cambia.
+    void setWork(std::function<QJsonObject()> work);
+
     QString via() const;
 
 signals:
@@ -46,6 +49,7 @@ private:
     QString authorization_;
     QString device_;
     RequestGate &gate_;
+    QByteArray lastWork_;
     QString method_;
     QString origin_;
     QString path_;
@@ -55,8 +59,10 @@ private:
     HttpResponder responder_;
     qint64 seq_;
     StateBuilder state_;
+    int ticks_ = 0;
     QTimer timer_;
     bool tls_;
+    std::function<QJsonObject()> work_;
 
     void scheduleNextSecond();
     void send(const QString &name, const QJsonObject &data);

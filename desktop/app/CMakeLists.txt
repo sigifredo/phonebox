@@ -69,6 +69,7 @@ add_library(phonebox-app STATIC
     include/RequestGate.hpp
     include/Restart.hpp
     include/RuleEngine.hpp
+    include/SessionMonitor.hpp
     include/SettingsPage.hpp
     include/SettingsWindow.hpp
     include/Shortcuts.hpp
@@ -152,6 +153,7 @@ add_library(phonebox-app STATIC
     src/RequestGate.cpp
     src/Restart.cpp
     src/RuleEngine.cpp
+    src/SessionMonitor.cpp
     src/SettingsWindow.cpp
     src/Shortcuts.cpp
     src/ShortcutsPage.cpp

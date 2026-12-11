@@ -28,6 +28,7 @@
 #include <PushStore.hpp>
 #include <RequestGate.hpp>
 #include <RuleEngine.hpp>
+#include <SessionMonitor.hpp>
 #include <SystemMonitor.hpp>
 #include <TlsIdentity.hpp>
 #include <UsbLink.hpp>
@@ -126,6 +127,7 @@ private:
     ProcessList processes_;
     PushStore push_;
     RuleEngine rules_;
+    SessionMonitor sessions_;
     std::unique_ptr<UsbLink> usb_;
     std::unique_ptr<HttpServer> usbServer_;
     std::unique_ptr<HttpServer> wifi_;

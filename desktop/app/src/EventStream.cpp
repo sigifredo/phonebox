@@ -46,6 +46,8 @@ EventStream::EventStream(const HttpRequest &request, HttpResponder responder, Pu
 
 bool EventStream::isPhone() const { return phone_; }
 
+void EventStream::setWork(std::function<QJsonObject()> work) { work_ = std::move(work); }
+
 QString EventStream::via() const { return gate_.transport(port_); }
 
 void EventStream::scheduleNextSecond()
@@ -89,5 +91,18 @@ void EventStream::tick()
 
     deliverEvents();
     sendState();
+
+    // El trabajo cambia despacio: cada dos segundos, y solo se manda si cambió.
+    if (work_ && ticks_++ % 2 == 0)
+    {
+        const QByteArray json = QJsonDocument(work_()).toJson(QJsonDocument::Compact);
+
+        if (json != lastWork_)
+        {
+            lastWork_ = json;
+            responder_.write(QByteArrayLiteral("event: work\ndata: ") + json + "\n\n");
+        }
+    }
+
     scheduleNextSecond();
 }
