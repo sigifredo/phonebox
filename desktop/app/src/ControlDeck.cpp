@@ -2,6 +2,7 @@
 
 // own
 #include <ControlDeck.hpp>
+#include <DeckActions.hpp>
 #include <Mpris.hpp>
 #include <SleepTimer.hpp>
 #include <ToolRunner.hpp>
@@ -71,13 +72,23 @@ QJsonArray ControlDeck::applications(const QList<AppAudio::Stream> &streams)
     return out;
 }
 
-QJsonObject ControlDeck::command(const QString &kind, const QString &id, const QString &op, int value, int muted)
+QJsonObject ControlDeck::command(const QString &kind, const QString &id, const QString &op, int value, int muted, const QJsonObject &config)
 {
     if (id.size() > 2048)
         return result(false, QStringLiteral("Invalid control request"));
 
     if (kind == QLatin1String("media"))
         return mediaCommand(id, op, value);
+
+    if (kind == QLatin1String("action"))
+        return DeckActions::instance().act(config, id, op, value);
+
+    if (kind == QLatin1String("sound-stop"))
+    {
+        DeckActions::instance().stopSound(id);
+
+        return result(true);
+    }
 
     if (kind == QLatin1String("sleep"))
     {
@@ -266,7 +277,7 @@ QList<ControlDeck::Device> ControlDeck::parseDevices(const QString &text, bool o
     return out;
 }
 
-QJsonObject ControlDeck::state()
+QJsonObject ControlDeck::state(const QJsonObject &config)
 {
     const QString defaultSink = pactl({QStringLiteral("get-default-sink")}).trimmed();
     const QString defaultSource = pactl({QStringLiteral("get-default-source")}).trimmed();
@@ -282,5 +293,5 @@ QJsonObject ControlDeck::state()
     if (!available)
         audio[QStringLiteral("error")] = QStringLiteral("Audio is unavailable on this computer");
 
-    return QJsonObject{{"platform", QStringLiteral("linux")}, {"audio", audio}, {"media", mediaPlayers()}, {"monitors", QJsonArray()}, {"powerPlans", QJsonArray()}, {"midi", QJsonArray()}, {"hardwareLoading", false}, {"actions", QJsonArray()}, {"shortcuts", QJsonArray()}, {"profiles", QJsonArray()}, {"allowListening", false}, {"allowPower", false}, {"ducking", false}, {"micsToUnmute", QJsonArray()}, {"equalizer", QJsonValue(QJsonValue::Null)}, {"sleep", SleepTimer::instance().json()}};
+    return QJsonObject{{"platform", QStringLiteral("linux")}, {"audio", audio}, {"media", mediaPlayers()}, {"monitors", QJsonArray()}, {"powerPlans", QJsonArray()}, {"midi", QJsonArray()}, {"hardwareLoading", false}, {"actions", DeckActions::instance().describe(config)}, {"shortcuts", DeckActions::shortcuts(config)}, {"profiles", QJsonArray()}, {"allowListening", false}, {"allowPower", false}, {"ducking", false}, {"micsToUnmute", QJsonArray()}, {"equalizer", QJsonValue(QJsonValue::Null)}, {"sleep", SleepTimer::instance().json()}};
 }

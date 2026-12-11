@@ -13,7 +13,7 @@
 
 /**
  * @brief El estado y los comandos de audio que usan los widgets de control del teléfono (`/api/controls/state` y `/api/controls/command`): el mezclador de
- * aplicaciones, el volumen de una aplicación y el de los dispositivos de salida y entrada (`pactl` en Linux).
+ * aplicaciones, el volumen de una aplicación y el de los dispositivos de salida y entrada (`pactl` en Linux) y las acciones configuradas de `DeckActions`.
  */
 class ControlDeck
 {
@@ -36,7 +36,7 @@ public:
     static QJsonArray applications(const QList<AppAudio::Stream> &streams);
 
     /// @brief Hace un comando: @p kind `session` (una aplicación), `device` o `media` (con @p op); @p value es el volumen (-1 si no cambia) y @p muted el silencio (-1 si no cambia).
-    static QJsonObject command(const QString &kind, const QString &id, const QString &op, int value, int muted);
+    static QJsonObject command(const QString &kind, const QString &id, const QString &op, int value, int muted, const QJsonObject &config);
 
     /// @brief La clave de la aplicación a la que pertenece un flujo (su programa, o su nombre).
     static QString key(const AppAudio::Stream &stream);
@@ -54,7 +54,7 @@ public:
     static QList<Device> parseDevices(const QString &text, bool output, const QString &defaultName);
 
     /// @brief Lo que el teléfono pide en `/api/controls/state`.
-    static QJsonObject state();
+    static QJsonObject state(const QJsonObject &config);
 };
 
 #endif

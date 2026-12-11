@@ -2,6 +2,7 @@
 
 // own
 #include <ControlDeck.hpp>
+#include <DeckActions.hpp>
 #include <SleepTimer.hpp>
 
 // qt
@@ -59,6 +60,25 @@ private slots:
         QCOMPARE(timer.json().size(), 0);
     }
 
+    void oscPacketIsPaddedAndBigEndian()
+    {
+        const QByteArray packet = DeckActions::oscPacket(QStringLiteral("/vol"), 1.0f);
+
+        QCOMPARE(packet.size(), 16);
+        QCOMPARE(packet.left(4), QByteArray("/vol"));
+        QCOMPARE(packet.mid(8, 4), QByteArray(",f\0\0", 4));
+        QCOMPARE(packet.right(4), QByteArray("\x3f\x80\x00\x00", 4));
+        QVERIFY(DeckActions::oscPacket(QStringLiteral("sin barra"), 1.0f).isEmpty());
+        QVERIFY(DeckActions::oscPacket(QStringLiteral("/con espacio"), 1.0f).isEmpty());
+    }
+
+    void playerArgumentsClampTheVolume()
+    {
+        QVERIFY(DeckActions::playerArguments(QStringLiteral("ffplay"), QStringLiteral("a.mp3"), 500).contains(QStringLiteral("100")));
+        QVERIFY(DeckActions::playerArguments(QStringLiteral("mpv"), QStringLiteral("a.mp3"), -5).contains(QStringLiteral("--volume=0")));
+        QCOMPARE(DeckActions::playerArguments(QStringLiteral("vlc"), QStringLiteral("a.mp3"), 50).last(), QStringLiteral("a.mp3"));
+    }
+
     void readsDevicesAndSkipsMonitors()
     {
         const QString text = QStringLiteral(
@@ -77,9 +97,9 @@ private slots:
 
     void refusesAnEmptyCommand()
     {
-        QVERIFY(!ControlDeck::command(QStringLiteral("session"), QStringLiteral("application:x"), QString(), -1, -1).value("ok").toBool());
-        QVERIFY(!ControlDeck::command(QStringLiteral("session"), QStringLiteral("application:x"), QString(), 500, -1).value("ok").toBool());
-        QVERIFY(!ControlDeck::command(QStringLiteral("nada"), QStringLiteral("x"), QString(), 10, -1).value("ok").toBool());
+        QVERIFY(!ControlDeck::command(QStringLiteral("session"), QStringLiteral("application:x"), QString(), -1, -1, {}).value("ok").toBool());
+        QVERIFY(!ControlDeck::command(QStringLiteral("session"), QStringLiteral("application:x"), QString(), 500, -1, {}).value("ok").toBool());
+        QVERIFY(!ControlDeck::command(QStringLiteral("nada"), QStringLiteral("x"), QString(), 10, -1, {}).value("ok").toBool());
     }
 };
 

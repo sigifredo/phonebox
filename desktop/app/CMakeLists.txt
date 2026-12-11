@@ -31,6 +31,7 @@ add_library(phonebox-app STATIC
     include/ControlDeck.hpp
     include/CopilotApprovals.hpp
     include/CursorHook.hpp
+    include/DeckActions.hpp
     include/DesktopProbes.hpp
     include/Dictation.hpp
     include/DisplayPage.hpp
@@ -128,6 +129,7 @@ add_library(phonebox-app STATIC
     src/ControlDeck.cpp
     src/CopilotApprovals.cpp
     src/CursorHook.cpp
+    src/DeckActions.cpp
     src/DesktopProbes.cpp
     src/Dictation.cpp
     src/DisplayPage.cpp
