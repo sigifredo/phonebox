@@ -6,14 +6,18 @@
 #include <DeckActions.hpp>
 #include <LevelMeters.hpp>
 #include <Mpris.hpp>
+#include <Shortcuts.hpp>
 #include <SleepTimer.hpp>
 #include <ToolRunner.hpp>
 
 // qt
+#include <QDateTime>
+#include <QHash>
 #include <QJsonArray>
 #include <QMap>
 #include <QRegularExpression>
 #include <QtGlobal>
+#include <QUuid>
 
 // std
 #include <limits>
@@ -77,7 +81,7 @@ QJsonArray ControlDeck::applications(const QList<AppAudio::Stream> &streams)
     return out;
 }
 
-QJsonObject ControlDeck::command(const QString &kind, const QString &id, const QString &op, int value, int muted, const QJsonObject &config)
+QJsonObject ControlDeck::command(const QString &kind, const QString &id, const QString &op, int value, int muted, const QJsonObject &config, const QString &lease)
 {
     if (id.size() > 2048)
         return result(false, QStringLiteral("Invalid control request"));
@@ -94,6 +98,9 @@ QJsonObject ControlDeck::command(const QString &kind, const QString &id, const Q
 
         return result(true);
     }
+
+    if (kind == QLatin1String("lock") || kind == QLatin1String("monitor-off") || kind == QLatin1String("panic") || kind == QLatin1String("power") || kind == QLatin1String("power-arm"))
+        return systemCommand(kind, id, lease, config);
 
     if (kind == QLatin1String("equalizer"))
         return equalizerCommand(id, op, value, config);
@@ -335,5 +342,87 @@ QJsonObject ControlDeck::state(const QJsonObject &config)
     if (!available)
         audio[QStringLiteral("error")] = QStringLiteral("Audio is unavailable on this computer");
 
-    return QJsonObject{{"platform", QStringLiteral("linux")}, {"audio", audio}, {"media", mediaPlayers()}, {"monitors", QJsonArray()}, {"powerPlans", QJsonArray()}, {"midi", QJsonArray()}, {"hardwareLoading", false}, {"actions", DeckActions::instance().describe(config)}, {"shortcuts", DeckActions::shortcuts(config)}, {"profiles", QJsonArray()}, {"allowListening", false}, {"allowPower", false}, {"ducking", false}, {"micsToUnmute", QJsonArray()}, {"equalizer", AudioEqualizer::instance().json()}, {"sleep", SleepTimer::instance().json()}};
+    return QJsonObject{{"platform", QStringLiteral("linux")}, {"audio", audio}, {"media", mediaPlayers()}, {"monitors", QJsonArray()}, {"powerPlans", QJsonArray()}, {"midi", QJsonArray()}, {"hardwareLoading", false}, {"actions", DeckActions::instance().describe(config)}, {"shortcuts", DeckActions::shortcuts(config)}, {"profiles", QJsonArray()}, {"allowListening", false}, {"allowPower", config.value(QStringLiteral("controls")).toObject().value(QStringLiteral("allowPower")).toBool()}, {"ducking", false}, {"micsToUnmute", QJsonArray()}, {"equalizer", AudioEqualizer::instance().json()}, {"sleep", SleepTimer::instance().json()}};
+}
+
+QJsonObject ControlDeck::systemCommand(const QString &kind, const QString &id, const QString &lease, const QJsonObject &config)
+{
+    if (kind == QLatin1String("lock") || kind == QLatin1String("monitor-off"))
+        return Shortcuts::run(QJsonObject{{"shortcuts", QJsonArray{QJsonObject{{"id", kind}, {"cmd", QStringLiteral("builtin:") + kind}, {"label", kind}}}}}, kind).isEmpty() ? result(true) : result(false, QStringLiteral("This control is unavailable on the selected device"));
+
+    if (kind == QLatin1String("panic"))
+    {
+        // Silencia todo lo que se puede: salidas y entradas.
+        const QString defaultSink = pactl({QStringLiteral("get-default-sink")}).trimmed();
+        const QString defaultSource = pactl({QStringLiteral("get-default-source")}).trimmed();
+        const QList<Device> devices = parseDevices(pactl({QStringLiteral("list"), QStringLiteral("sinks")}), true, defaultSink) + parseDevices(pactl({QStringLiteral("list"), QStringLiteral("sources")}), false, defaultSource);
+        bool ok = !devices.isEmpty();
+
+        for (const Device &device : devices)
+            ok = ToolRunner::run(QStringLiteral("pactl"), {QStringLiteral("set-%1-mute").arg(device.output ? QStringLiteral("sink") : QStringLiteral("source")), device.id, QStringLiteral("1")}) && ok;
+
+        return ok ? result(true) : result(false, devices.isEmpty() ? QStringLiteral("Audio is unavailable") : QStringLiteral("This control is unavailable on the selected device"));
+    }
+
+    // power-arm y power: apagar, reiniciar o suspender pide dos pasos (armar y, entre 1,5 y 6 s después, confirmar con el código recibido).
+    const QString name = id;
+    const bool known = name == QLatin1String("sleep") || name == QLatin1String("restart") || name == QLatin1String("shutdown") || name == QLatin1String("hibernate");
+    const QJsonObject controls = config.value(QStringLiteral("controls")).toObject();
+
+    if (!controls.value(QStringLiteral("allowPower")).toBool() || !known)
+        return result(false, QStringLiteral("Enable power controls in desktop settings"));
+
+    if (name == QLatin1String("hibernate"))
+    {
+        bool shown = false;
+
+        for (const QJsonValue &page : config.value(QStringLiteral("pages")).toArray())
+            if (page.toObject().value(QStringLiteral("enabled")).toBool(true))
+                for (const QJsonValue &widget : page.toObject().value(QStringLiteral("widgets")).toArray())
+                    shown = shown || (widget.toObject().value(QStringLiteral("type")).toString() == QLatin1String("power-controls") && widget.toObject().value(QStringLiteral("options")).toObject().value(QStringLiteral("showHibernate")).toBool());
+
+        if (!shown)
+            return result(false, QStringLiteral("Enable Hibernate in the Power controls widget settings first"));
+    }
+
+    static QHash<QString, QPair<QString, qint64>> pending;
+    const qint64 at = QDateTime::currentMSecsSinceEpoch();
+
+    for (auto it = pending.begin(); it != pending.end();)
+    {
+        if (at - it.value().second > 6000)
+            it = pending.erase(it);
+        else
+            ++it;
+    }
+
+    if (kind == QLatin1String("power-arm"))
+    {
+        if (pending.size() >= 64)
+            return result(false, QStringLiteral("Too many pending confirmations"));
+
+        const QString nonce = QUuid::createUuid().toString(QUuid::Id128);
+
+        pending.insert(nonce, {name, at});
+
+        QJsonObject out = result(true);
+
+        out[QStringLiteral("lease")] = nonce;
+
+        return out;
+    }
+
+    const auto found = pending.constFind(lease);
+
+    if (lease.isEmpty() || found == pending.constEnd() || found.value().first != name || at - found.value().second < 1500)
+        return result(false, QStringLiteral("Hold the power button to confirm"));
+
+    pending.remove(lease);
+
+    const QString verb = name == QLatin1String("sleep") ? QStringLiteral("suspend") : (name == QLatin1String("restart") ? QStringLiteral("reboot") : (name == QLatin1String("shutdown") ? QStringLiteral("poweroff") : QStringLiteral("hibernate")));
+
+    if (ToolRunner::run(QStringLiteral("systemctl"), {verb}, nullptr, 5000))
+        return result(true);
+
+    return name == QLatin1String("hibernate") ? result(false, QStringLiteral("Hibernation is disabled or not supported on this device")) : result(false, QStringLiteral("This control is unavailable on the selected device"));
 }

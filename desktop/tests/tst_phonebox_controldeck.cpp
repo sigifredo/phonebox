@@ -79,6 +79,23 @@ private slots:
         QCOMPARE(DeckActions::playerArguments(QStringLiteral("vlc"), QStringLiteral("a.mp3"), 50).last(), QStringLiteral("a.mp3"));
     }
 
+    void powerNeedsTheSettingAndATwoStepConfirmation()
+    {
+        const QJsonObject off;
+        const QJsonObject on{{"controls", QJsonObject{{"allowPower", true}}}};
+
+        QVERIFY(!ControlDeck::command(QStringLiteral("power-arm"), QStringLiteral("shutdown"), {}, -1, -1, off).value(QStringLiteral("ok")).toBool());
+        QVERIFY(!ControlDeck::command(QStringLiteral("power-arm"), QStringLiteral("explode"), {}, -1, -1, on).value(QStringLiteral("ok")).toBool());
+
+        const QJsonObject armed = ControlDeck::command(QStringLiteral("power-arm"), QStringLiteral("shutdown"), {}, -1, -1, on);
+
+        QVERIFY(armed.value(QStringLiteral("ok")).toBool());
+        QVERIFY(!armed.value(QStringLiteral("lease")).toString().isEmpty());
+        // confirmar de inmediato (antes de 1,5 s) o con otro código no apaga nada
+        QVERIFY(!ControlDeck::command(QStringLiteral("power"), QStringLiteral("shutdown"), {}, -1, -1, on, armed.value(QStringLiteral("lease")).toString()).value(QStringLiteral("ok")).toBool());
+        QVERIFY(!ControlDeck::command(QStringLiteral("power"), QStringLiteral("shutdown"), {}, -1, -1, on, QStringLiteral("otro")).value(QStringLiteral("ok")).toBool());
+    }
+
     void readsDevicesAndSkipsMonitors()
     {
         const QString text = QStringLiteral(

@@ -36,7 +36,7 @@ public:
     static QJsonArray applications(const QList<AppAudio::Stream> &streams);
 
     /// @brief Hace un comando: @p kind `session` (una aplicación), `device` o `media` (con @p op); @p value es el volumen (-1 si no cambia) y @p muted el silencio (-1 si no cambia).
-    static QJsonObject command(const QString &kind, const QString &id, const QString &op, int value, int muted, const QJsonObject &config);
+    static QJsonObject command(const QString &kind, const QString &id, const QString &op, int value, int muted, const QJsonObject &config, const QString &lease = {});
 
     /// @brief El comando `equalizer`: @p op `on`, `off`, `reset` o `band` (@p id es la banda y @p value la ganancia en décimas de dB, INT_MIN si no viene).
     static QJsonObject equalizerCommand(const QString &id, const QString &op, int value, const QJsonObject &config);
@@ -58,6 +58,9 @@ public:
 
     /// @brief Lo que el teléfono pide en `/api/controls/state`.
     static QJsonObject state(const QJsonObject &config);
+
+    /// @brief Los comandos del sistema: `lock`, `monitor-off`, `panic` (silencia todo) y `power-arm`/`power` (suspender, reiniciar, apagar o hibernar con confirmación en dos pasos, solo con `controls.allowPower`).
+    static QJsonObject systemCommand(const QString &kind, const QString &id, const QString &lease, const QJsonObject &config);
 };
 
 #endif
