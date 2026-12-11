@@ -369,7 +369,7 @@ W.media = {
       clearTimeout(seekTimer);
       seekTimer = setTimeout(() => endScrub(true), 350); // a run of key presses seeks once
     });
-    // The 5-second buttons: from where the song is now (or where a held bar is), clamped to the song, as one seek like the bar's
+    // The 10-second buttons: from where the song is now (or where a held bar is), clamped to the song, as one seek like the bar's
     box.querySelectorAll('[data-skip]').forEach((btn) => btn.addEventListener('click', () => {
       if (!canScrub()) return;
       haptic();
