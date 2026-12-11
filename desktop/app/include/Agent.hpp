@@ -14,6 +14,7 @@
 #include <ClipboardBridge.hpp>
 #include <ClipboardHistory.hpp>
 #include <ConfigStore.hpp>
+#include <CopilotApprovals.hpp>
 #include <DesktopProbes.hpp>
 #include <EventStream.hpp>
 #include <HttpServer.hpp>
@@ -106,6 +107,7 @@ private:
     ClipboardHistory clipboard_;
     ClipboardBridge clipboardBridge_;
     ConfigStore config_;
+    CopilotApprovals copilot_;
     DesktopProbes desktop_;
     std::unique_ptr<RequestGate> gate_;
     TlsIdentity identity_;

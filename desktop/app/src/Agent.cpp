@@ -63,6 +63,7 @@ Agent::Agent(int port, QObject *parent)
     , clipboard_([this] { return PcApi::clipboardRecording(config_); })
     , clipboardBridge_(bridgeStream_, [this] { return bridgeSwitch(QStringLiteral("clipboard")); })
     , config_(AppPaths::configPath())
+    , copilot_([this] { return ClaudeHook::settingsFrom(config_.get()); }, ClaudeHook::Environment{approvals_, [this] { return desktop_.idleSeconds(); }, [this] { return !via().isEmpty(); }})
     , desktop_()
     , port_(port)
     , privacy_([this] { return privacyWanted(); })
@@ -262,7 +263,7 @@ void Agent::handle(const HttpRequest &request, HttpResponder responder)
     }
 
     // Los ganchos de los agentes de IA esperan al teléfono: responden cuando este contesta, sin bloquear al resto.
-    HookApi::Context hooks{approvals_, config_, [this] { return desktop_.idleSeconds(); }, [this] { return !via().isEmpty(); }, port_, ClaudeHook::settingsPath()};
+    HookApi::Context hooks{approvals_, config_, copilot_, [this] { return desktop_.idleSeconds(); }, [this] { return !via().isEmpty(); }, port_, ClaudeHook::settingsPath()};
 
     if (HookApi::handle(routed, responder, hooks))
         return;

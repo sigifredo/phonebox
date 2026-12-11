@@ -6,6 +6,7 @@
 // own
 #include <ApprovalStore.hpp>
 #include <ConfigStore.hpp>
+#include <CopilotApprovals.hpp>
 #include <HttpConnection.hpp>
 #include <HttpRequest.hpp>
 
@@ -24,6 +25,7 @@ public:
     {
         ApprovalStore &approvals;
         ConfigStore &config;
+        CopilotApprovals &copilot;
         std::function<double()> idleSeconds;
         std::function<bool()> phoneConnected;
         int port = 0;

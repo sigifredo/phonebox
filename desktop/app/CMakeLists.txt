@@ -28,6 +28,7 @@ add_library(phonebox-app STATIC
     include/CommandLine.hpp
     include/ConfigStore.hpp
     include/ConnectionPage.hpp
+    include/CopilotApprovals.hpp
     include/CursorHook.hpp
     include/DesktopProbes.hpp
     include/DisplayPage.hpp
@@ -115,6 +116,7 @@ add_library(phonebox-app STATIC
     src/CommandLine.cpp
     src/ConfigStore.cpp
     src/ConnectionPage.cpp
+    src/CopilotApprovals.cpp
     src/CursorHook.cpp
     src/DesktopProbes.cpp
     src/DisplayPage.cpp

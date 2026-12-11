@@ -100,6 +100,52 @@ bool HookApi::handle(const HttpRequest &request, HttpResponder responder, Contex
         return true;
     }
 
+    // GitHub Copilot CLI: el puente registra una solicitud, la consulta y puede cancelarla.
+    if (Lan::underPath(path, QLatin1String(CopilotApprovals::Endpoint)))
+    {
+        const QString rest = path.mid(QString::fromLatin1(CopilotApprovals::Endpoint).size());
+        const QString session = request.queryValue(QStringLiteral("session"));
+
+        if (request.method == QLatin1String("POST") && rest.isEmpty())
+        {
+            const auto [status, body] = context.copilot.create(request.body);
+
+            responder.send(HttpResponse::json(body, status));
+
+            return true;
+        }
+
+        if (get && rest == QLatin1String("/history"))
+        {
+            responder.send(HttpResponse::json(context.copilot.history()));
+
+            return true;
+        }
+
+        if (rest.size() > 1 && rest.startsWith(QLatin1Char('/')) && !rest.mid(1).contains(QLatin1Char('/')))
+        {
+            const QString id = rest.mid(1);
+
+            if (get)
+            {
+                const QJsonObject state = context.copilot.get(id, session);
+
+                responder.send(state.isEmpty() ? HttpResponse::empty(404) : HttpResponse::json(state));
+
+                return true;
+            }
+
+            if (request.method == QLatin1String("DELETE"))
+            {
+                responder.send(HttpResponse::empty(context.copilot.cancel(id, session) ? 200 : 404));
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     // Los demás agentes: su gancho de permisos espera al teléfono igual que el de Claude Code.
     if (request.method == QLatin1String("POST") && path.startsWith(QStringLiteral("/api/hooks/"), Qt::CaseInsensitive))
     {

@@ -4,6 +4,7 @@
 #include <ApprovalStore.hpp>
 #include <ClaudeHook.hpp>
 #include <CodexHook.hpp>
+#include <CopilotApprovals.hpp>
 #include <CursorHook.hpp>
 #include <PiHook.hpp>
 #include <PushStore.hpp>
@@ -80,6 +81,59 @@ private slots:
         QVERIFY(!ClaudeHook::answerableQuestion(parse(R"J({"questions":[{"question":"a","multiSelect":true,"options":[{"label":"A"}]}]})J")));
         QVERIFY(!ClaudeHook::answerableQuestion(parse(R"J({"questions":[{"question":"a","options":[{"label":"A"},{"label":"A"}]}]})J")));
         QVERIFY(!ClaudeHook::answerableQuestion(parse(R"J({"questions":[{"question":"a","extra":1,"options":[{"label":"A"}]}]})J")));
+    }
+
+    void copilotBridgeLifecycle()
+    {
+        PushStore push;
+        ApprovalStore store(push);
+        ClaudeHook::Settings settings;
+        CopilotApprovals copilot([&settings] { return settings; }, ClaudeHook::Environment{store, [] { return 0.0; }, [] { return true; }});
+        const QString id = QStringLiteral("11111111-2222-3333-4444-555555555555");
+        const QByteArray body = "{\"request_id\":\"" + id.toUtf8() + "\",\"tool_name\":\"bash\",\"session_id\":\"s\",\"tool_args\":{\"command\":\"ls\"}}";
+
+        QCOMPARE(copilot.create("{").first, 400);
+        QCOMPARE(copilot.create("{\"request_id\":\"nope\",\"tool_name\":\"bash\"}").first, 400);
+
+        const auto created = copilot.create(body);
+
+        QCOMPARE(created.first, 200);
+        QCOMPARE(created.second.value(QStringLiteral("status")).toString(), QStringLiteral("pending"));
+        QCOMPARE(copilot.create(body).first, 409);
+        QCOMPARE(store.pending(), 1);
+        QVERIFY(copilot.get(id, QStringLiteral("other")).isEmpty());
+        QVERIFY(!copilot.cancel(id, QStringLiteral("other")));
+        QVERIFY(copilot.cancel(id, QStringLiteral("s")));
+        QCOMPARE(copilot.get(id, QStringLiteral("s")).value(QStringLiteral("reason")).toString(), QStringLiteral("cancelled"));
+        // la tarjeta se fue con la solicitud
+        QCOMPARE(store.pending(), 0);
+    }
+
+    void copilotRequestsMapToClaudeShapes()
+    {
+        const QJsonObject bash = CopilotApprovals::toPermissionRequest(QStringLiteral("PowerShell"), QJsonDocument::fromJson(R"J({"command":"dir","requestSandboxBypass":true})J").object(), QStringLiteral("/w"), QStringLiteral("s"));
+
+        QCOMPARE(bash.value(QStringLiteral("tool_name")).toString(), QStringLiteral("Bash"));
+        QCOMPARE(bash.value(QStringLiteral("tool_input")).toObject().value(QStringLiteral("command")).toString(), QStringLiteral("dir"));
+        QVERIFY(bash.value(QStringLiteral("tool_input")).toObject().value(QStringLiteral("description")).toString().startsWith(QStringLiteral("Asks to run outside the sandbox.")));
+
+        const QJsonObject create = CopilotApprovals::toPermissionRequest(QStringLiteral("create"), QJsonDocument::fromJson(R"J({"path":"/a/b","file_text":"x"})J").object(), {}, {});
+
+        QCOMPARE(create.value(QStringLiteral("tool_name")).toString(), QStringLiteral("Write"));
+        QCOMPARE(create.value(QStringLiteral("tool_input")).toObject().value(QStringLiteral("file_path")).toString(), QStringLiteral("/a/b"));
+        QCOMPARE(CopilotApprovals::toPermissionRequest(QStringLiteral("other"), QJsonObject{{"k", 1}}, {}, {}).value(QStringLiteral("tool_name")).toString(), QStringLiteral("other"));
+    }
+
+    void copilotSkipsWithoutAPhone()
+    {
+        PushStore push;
+        ApprovalStore store(push);
+        ClaudeHook::Settings settings;
+        CopilotApprovals copilot([&settings] { return settings; }, ClaudeHook::Environment{store, [] { return 0.0; }, [] { return false; }});
+        const auto created = copilot.create("{\"request_id\":\"11111111-2222-3333-4444-555555555555\",\"tool_name\":\"bash\"}");
+
+        QCOMPARE(created.second.value(QStringLiteral("status")).toString(), QStringLiteral("skipped"));
+        QCOMPARE(created.second.value(QStringLiteral("reason")).toString(), QStringLiteral("no_phone"));
     }
 
     void cursorAndCodexInstall()
