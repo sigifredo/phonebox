@@ -130,5 +130,5 @@ object PhoneMediaModel {
         "{\"volume\":${volumePercent(volume, max)},\"muted\":$muted,\"canControl\":true,\"phone\":true}"
 
     /** The buttons the page may press; anything else is ignored. */
-    fun validAction(action: String) = action == "playpause" || action == "next" || action == "prev" || action == "seek"
+    fun validAction(action: String) = action == "playpause" || action == "next" || action == "prev" || action == "stop" || action == "seek"
 }

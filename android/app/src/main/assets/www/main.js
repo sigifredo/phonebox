@@ -1479,6 +1479,7 @@ export const mediaHtml = () => `
     </button>
     <button class="ic skip" data-skip="10000" aria-label="${t('w.fwd5')}" title="${t('w.fwd5')}"><svg viewBox="0 0 24 24"><path d="M12 5V2l5 4.5L12 11V8a5 5 0 1 0 5 5h2a7 7 0 1 1-7-8z"/><text x="12" y="17.2" text-anchor="middle" font-size="6.5" font-weight="700" font-family="system-ui,sans-serif">10</text></svg></button>
     <button class="ic" data-media="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l10.5-7z"/></svg></button>
+    <button class="ic" data-media="stop" aria-label="${t('w.stop')}" title="${t('w.stop')}"><svg viewBox="0 0 24 24"><path d="M7 7h10v10H7z"/></svg></button>
     <div class="vol">
       <button class="ic sm mute" aria-label="Mute">
         <svg class="i-vol" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zm11.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg>

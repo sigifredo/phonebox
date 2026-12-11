@@ -271,6 +271,7 @@ object PhoneMediaMonitor {
                 "playpause" -> if (PhoneMediaModel.isPlaying(c.playbackState?.state ?: 0)) t.pause() else t.play()
                 "next" -> t.skipToNext()
                 "prev" -> t.skipToPrevious()
+                "stop" -> t.stop()
                 "seek" -> t.seekTo(PhoneMediaModel.seekTarget(ms, reading.track?.durMs ?: 0))
             }
             true

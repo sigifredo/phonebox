@@ -1225,7 +1225,7 @@ class MainActivity : Activity(), SensorEventListener {
         @JavascriptInterface
         fun phoneMute(key: String): Boolean = ok(key) && phoneMediaOn() && PhoneMediaMonitor.toggleMute(applicationContext)
 
-        /** A button of the Now playing widget pressed while the phone's song is shown: playpause, next, prev or seek (to [ms]). */
+        /** A button of the Now playing widget pressed while the phone's song is shown: playpause, next, prev, stop or seek (to [ms]). */
         @JavascriptInterface
         fun phoneMediaControl(key: String, action: String, ms: Double): Boolean =
             ok(key) && phoneMediaOn() && PhoneMediaMonitor.control(action, if (ms.isFinite()) ms.toLong() else 0L)
