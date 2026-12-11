@@ -85,6 +85,7 @@ add_library(phonebox-app STATIC
     include/ShortcutValues.hpp
     include/SingleInstance.hpp
     include/SleepTimer.hpp
+    include/SpectrumAnalyzer.hpp
     include/StatusWindow.hpp
     include/SystemMonitor.hpp
     include/Texts.hpp
@@ -178,6 +179,7 @@ add_library(phonebox-app STATIC
     src/ShortcutValues.cpp
     src/SingleInstance.cpp
     src/SleepTimer.cpp
+    src/SpectrumAnalyzer.cpp
     src/StatusWindow.cpp
     src/SystemMonitor.cpp
     src/Texts.cpp

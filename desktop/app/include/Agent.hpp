@@ -32,6 +32,7 @@
 #include <RequestGate.hpp>
 #include <RuleEngine.hpp>
 #include <SessionMonitor.hpp>
+#include <SpectrumAnalyzer.hpp>
 #include <SystemMonitor.hpp>
 #include <TlsIdentity.hpp>
 #include <UsbLink.hpp>
@@ -134,6 +135,7 @@ private:
     QuotaMonitor quotas_;
     RuleEngine rules_;
     SessionMonitor sessions_;
+    SpectrumAnalyzer spectrum_;
     std::unique_ptr<UsbLink> usb_;
     std::unique_ptr<HttpServer> usbServer_;
     std::unique_ptr<HttpServer> wifi_;

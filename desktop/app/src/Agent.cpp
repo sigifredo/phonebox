@@ -73,6 +73,7 @@ Agent::Agent(int port, QObject *parent)
     , push_(AppPaths::configDir() + QStringLiteral("/data.json"))
     , rules_(push_, ruleProbes(), ruleActions())
     , sessions_([this] { return config_.get(); })
+    , spectrum_(config_)
 {
     // Las notificaciones del teléfono solo si el sistema sabe mostrarlas.
     if (NotificationBridge::supported())
@@ -245,6 +246,7 @@ void Agent::handle(const HttpRequest &request, HttpResponder responder)
     {
         auto *stream = new EventStream(routed, responder, push_, *gate_, [this](const QString &device) { return stateJson(device); }, this);
 
+        connect(&spectrum_, &SpectrumAnalyzer::frameReady, stream, &EventStream::sendSpectrum);
         stream->setWork([this] { return sessions_.workJson(WorkBuddyHook::installed(), config_.get()); });
 
         return;
@@ -507,6 +509,18 @@ HttpResponse Agent::route(const HttpRequest &request)
 
     if (get && path == QLatin1String("/api/wake/macs"))
         return HttpResponse::json(QJsonObject{{"macs", QJsonArray::fromStringList(WakeOnLan::localMacs())}});
+
+    // Las barras de espectro: cada petición mantiene viva la captura unos segundos (los fotogramas también salen por el flujo).
+    if (get && path == QLatin1String("/api/spectrum"))
+    {
+        const bool shown = spectrum_.want();
+        QJsonArray bands;
+
+        for (const int band : spectrum_.frame())
+            bands.append(band);
+
+        return HttpResponse::json(QJsonObject{{"shown", shown}, {"active", spectrum_.active()}, {"fps", SpectrumAnalyzer::Fps}, {"b", shown && !bands.isEmpty() ? QJsonValue(bands) : QJsonValue(QJsonValue::Null)}});
+    }
 
     if (get && path == QLatin1String("/api/llamaswap"))
         return HttpResponse::json(llamaSwap_.json());

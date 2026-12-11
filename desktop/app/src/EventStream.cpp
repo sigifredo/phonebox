@@ -5,6 +5,7 @@
 
 // qt
 #include <QDateTime>
+#include <QJsonArray>
 #include <QJsonDocument>
 
 #define CLASS_NAME "EventStream"
@@ -45,6 +46,19 @@ EventStream::EventStream(const HttpRequest &request, HttpResponder responder, Pu
 }
 
 bool EventStream::isPhone() const { return phone_; }
+
+void EventStream::sendSpectrum(const QList<int> &bands)
+{
+    if (!responder_.isOpen())
+        return;
+
+    QJsonArray values;
+
+    for (const int band : bands)
+        values.append(band);
+
+    send(QStringLiteral("spectrum"), QJsonObject{{"b", values}});
+}
 
 void EventStream::setWork(std::function<QJsonObject()> work) { work_ = std::move(work); }
 

@@ -230,3 +230,10 @@ phonebox_add_test(tst_phonebox_dictation
     LIBS
         phonebox-app
 )
+
+phonebox_add_test(tst_phonebox_spectrum
+    SOURCES
+        tst_phonebox_spectrum.cpp
+    LIBS
+        phonebox-app
+)

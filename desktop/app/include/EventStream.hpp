@@ -11,6 +11,7 @@
 
 // qt
 #include <QJsonObject>
+#include <QList>
 #include <QObject>
 #include <QTimer>
 
@@ -35,6 +36,9 @@ public:
 
     /// @brief true si lo abrió la app del teléfono (manda `X-PhoneBox-App`).
     bool isPhone() const;
+
+    /// @brief Manda las bandas del espectro como evento `spectrum`.
+    void sendSpectrum(const QList<int> &bands);
 
     /// @brief Lo que se manda como evento `work` (sesiones, GitHub...) cada dos segundos y solo cuando cambia.
     void setWork(std::function<QJsonObject()> work);
