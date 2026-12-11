@@ -18,6 +18,7 @@
 #include <DesktopProbes.hpp>
 #include <EventStream.hpp>
 #include <HttpServer.hpp>
+#include <LlamaSwapMonitor.hpp>
 #include <MediaControl.hpp>
 #include <NotificationBridge.hpp>
 #include <PairingApi.hpp>
@@ -114,6 +115,7 @@ private:
     int lanConfiguredPort_ = 0;
     int lanPort_ = 0;
     QString lanPortProblem_;
+    LlamaSwapMonitor llamaSwap_;
     std::unique_ptr<HttpServer> local_;
     mutable MediaControl media_;
     mutable QJsonValue mediaAudio_;

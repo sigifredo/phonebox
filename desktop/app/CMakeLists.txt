@@ -45,6 +45,7 @@ add_library(phonebox-app STATIC
     include/HttpServer.hpp
     include/KeySender.hpp
     include/Lan.hpp
+    include/LlamaSwapMonitor.hpp
     include/Log.hpp
     include/LooseJson.hpp
     include/MediaArt.hpp
@@ -132,6 +133,7 @@ add_library(phonebox-app STATIC
     src/HttpServer.cpp
     src/KeySender.cpp
     src/Lan.cpp
+    src/LlamaSwapMonitor.cpp
     src/Log.cpp
     src/LooseJson.cpp
     src/MediaArt.cpp

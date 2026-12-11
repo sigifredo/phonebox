@@ -65,6 +65,7 @@ Agent::Agent(int port, QObject *parent)
     , config_(AppPaths::configPath())
     , copilot_([this] { return ClaudeHook::settingsFrom(config_.get()); }, ClaudeHook::Environment{approvals_, [this] { return desktop_.idleSeconds(); }, [this] { return !via().isEmpty(); }})
     , desktop_()
+    , llamaSwap_([this] { return config_.get(); })
     , port_(port)
     , privacy_([this] { return privacyWanted(); })
     , push_(AppPaths::configDir() + QStringLiteral("/data.json"))
@@ -468,6 +469,9 @@ HttpResponse Agent::route(const HttpRequest &request)
 
     if (get && path == QLatin1String("/api/wake/macs"))
         return HttpResponse::json(QJsonObject{{"macs", QJsonArray::fromStringList(WakeOnLan::localMacs())}});
+
+    if (get && path == QLatin1String("/api/llamaswap"))
+        return HttpResponse::json(llamaSwap_.json());
 
     if (get && path == QLatin1String("/api/work/conversation"))
         return HttpResponse::json(ClaudeTranscript::forPhone(ClaudeHook::settingsFrom(config_.get()).shareConversation, sessions_.snapshot(), request.queryValue(QStringLiteral("id")), QDir::homePath() + QStringLiteral("/.claude")));
