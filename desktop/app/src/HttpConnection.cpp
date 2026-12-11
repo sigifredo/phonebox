@@ -4,6 +4,7 @@
 #include <HttpConnection.hpp>
 
 // qt
+#include <QCryptographicHash>
 #include <QHostAddress>
 #include <QTcpSocket>
 #include <QUrl>
@@ -33,6 +34,12 @@ void HttpResponder::send(const HttpResponse &response)
 {
     if (connection_)
         connection_->send(response);
+}
+
+void HttpResponder::upgradeWebSocket(const QString &key, std::function<void(const QString &)> onText)
+{
+    if (connection_)
+        connection_->upgradeWebSocket(key, std::move(onText));
 }
 
 void HttpResponder::write(const QByteArray &data)
@@ -130,6 +137,23 @@ void HttpConnection::send(const HttpResponse &response)
     // Una petición que llegó mientras se contestaba la anterior.
     if (!buffer_.isEmpty())
         QMetaObject::invokeMethod(this, &HttpConnection::parse, Qt::QueuedConnection);
+}
+
+void HttpConnection::upgradeWebSocket(const QString &key, std::function<void(const QString &)> onText)
+{
+    if (socket_ == nullptr || !busy_ || stream_)
+        return;
+
+    const QByteArray accept = QCryptographicHash::hash(key.toLatin1() + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11", QCryptographicHash::Sha1).toBase64();
+
+    stream_ = true;
+    text_ = std::move(onText);
+    idle_.stop();
+    socket_->write("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " + accept + "\r\n\r\n");
+    socket_->flush();
+
+    // Lo que el cliente mandó pegado al saludo.
+    QMetaObject::invokeMethod(this, &HttpConnection::parseFrames, Qt::QueuedConnection);
 }
 
 void HttpConnection::write(const QByteArray &data)
@@ -237,6 +261,70 @@ void HttpConnection::parse()
     }
 }
 
+void HttpConnection::parseFrames()
+{
+    // Un mensaje de WebSocket (RFC 6455): los del cliente siempre van enmascarados. Solo se entienden texto, ping y cierre; un mensaje de más de 64 KB cierra.
+    while (socket_ != nullptr && text_ && buffer_.size() >= 2)
+    {
+        const auto byte = [this](qsizetype i) { return static_cast<quint8>(buffer_[i]); };
+        const int opcode = byte(0) & 0x0f;
+        const bool masked = (byte(1) & 0x80) != 0;
+        quint64 length = byte(1) & 0x7f;
+        qsizetype at = 2;
+
+        if (length == 126)
+        {
+            if (buffer_.size() < 4)
+                return;
+
+            length = (static_cast<quint64>(byte(2)) << 8) | byte(3);
+            at = 4;
+        }
+        else if (length == 127)
+        {
+            close();
+
+            return;
+        }
+
+        if (!masked || length > 65536)
+        {
+            close();
+
+            return;
+        }
+
+        if (buffer_.size() < at + 4 + static_cast<qsizetype>(length))
+            return;
+
+        QByteArray payload = buffer_.mid(at + 4, static_cast<qsizetype>(length));
+
+        for (qsizetype i = 0; i < payload.size(); ++i)
+            payload[i] = static_cast<char>(payload[i] ^ buffer_[at + (i % 4)]);
+
+        buffer_.remove(0, at + 4 + static_cast<qsizetype>(length));
+
+        if (opcode == 0x8)
+        {
+            socket_->write(QByteArray("\x88\x00", 2));
+            socket_->flush();
+            close();
+
+            return;
+        }
+
+        if (opcode == 0x9)
+        {
+            socket_->write(QByteArray(1, static_cast<char>(0x8a)) + QByteArray(1, static_cast<char>(payload.size())) + payload.left(125));
+            socket_->flush();
+        }
+        else if (opcode == 0x1)
+        {
+            text_(QString::fromUtf8(payload));
+        }
+    }
+}
+
 void HttpConnection::reply(int status, const QString &message)
 {
     closeAfter_ = true;
@@ -250,6 +338,14 @@ void HttpConnection::onReadyRead()
         return;
 
     buffer_.append(socket_->readAll());
+
+    if (text_)
+    {
+        parseFrames();
+
+        return;
+    }
+
     idle_.start();
 
     if (!busy_)

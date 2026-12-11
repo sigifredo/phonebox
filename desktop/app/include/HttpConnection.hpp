@@ -45,6 +45,9 @@ public:
     /// @brief Contesta y deja la conexión lista para la siguiente petición.
     void send(const HttpResponse &response);
 
+    /// @brief Convierte la petición en un WebSocket (la cabecera `Sec-WebSocket-Key` ya validada): @p onText recibe cada mensaje de texto.
+    void upgradeWebSocket(const QString &key, std::function<void(const QString &)> onText);
+
     /// @brief Escribe en el flujo abierto con beginStream().
     void write(const QByteArray &data);
 
@@ -78,6 +81,7 @@ public:
 
     bool isStream() const;
     void send(const HttpResponse &response);
+    void upgradeWebSocket(const QString &key, std::function<void(const QString &)> onText);
     void write(const QByteArray &data);
 
 signals:
@@ -92,9 +96,11 @@ private:
     QTimer idle_;
     QTcpSocket *socket_;
     bool stream_ = false;
+    std::function<void(const QString &)> text_;
     bool tls_;
 
     void parse();
+    void parseFrames();
     void reply(int status, const QString &message);
 
 private slots:

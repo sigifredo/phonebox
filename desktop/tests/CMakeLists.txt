@@ -216,3 +216,10 @@ phonebox_add_test(tst_phonebox_controldeck
     LIBS
         phonebox-app
 )
+
+phonebox_add_test(tst_phonebox_trackpad
+    SOURCES
+        tst_phonebox_trackpad.cpp
+    LIBS
+        phonebox-app
+)

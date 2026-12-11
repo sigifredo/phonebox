@@ -23,6 +23,8 @@
 #include <WebhookApi.hpp>
 #include <WorkBuddyHook.hpp>
 
+#include <Trackpad.hpp>
+
 // qt
 #include <QDateTime>
 #include <QDir>
@@ -268,6 +270,42 @@ void Agent::handle(const HttpRequest &request, HttpResponder responder)
 
     if (HookApi::handle(routed, responder, hooks))
         return;
+
+    // El trackpad del teléfono: un WebSocket (lo normal) o un POST suelto por mensaje.
+    if (routed.path == QLatin1String("/api/trackpad"))
+    {
+        if (!Trackpad::allowed(config_))
+        {
+            responder.send(HttpResponse::error(403, QStringLiteral("forbidden")));
+
+            return;
+        }
+
+        const QString key = routed.header(QStringLiteral("sec-websocket-key"));
+
+        if (routed.method == QLatin1String("GET") && !key.isEmpty() && routed.header(QStringLiteral("upgrade")).compare(QStringLiteral("websocket"), Qt::CaseInsensitive) == 0)
+        {
+            responder.upgradeWebSocket(key, [this](const QString &text) { Trackpad::process(text.toUtf8(), config_); });
+
+            // Un arrastre que se quedó pulsado se suelta al irse el teléfono.
+            if (responder.connection() != nullptr)
+                connect(responder.connection(), &HttpConnection::closed, this, [] { Trackpad::release(); });
+
+            return;
+        }
+
+        if (routed.method == QLatin1String("POST"))
+        {
+            Trackpad::process(routed.body, config_);
+            responder.send(HttpResponse::json(QJsonObject()));
+
+            return;
+        }
+
+        responder.send(HttpResponse::error(405, QStringLiteral("method not allowed")));
+
+        return;
+    }
 
     // El proxy de feeds espera a la red: responde cuando termina, sin bloquear al resto.
     if (routed.method == QLatin1String("GET") && routed.path.compare(QStringLiteral("/api/proxy"), Qt::CaseInsensitive) == 0)

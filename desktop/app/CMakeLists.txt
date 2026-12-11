@@ -51,6 +51,7 @@ add_library(phonebox-app STATIC
     include/LooseJson.hpp
     include/MediaArt.hpp
     include/MediaControl.hpp
+    include/Mouse.hpp
     include/Mpris.hpp
     include/NotificationBridge.hpp
     include/OneTimeCode.hpp
@@ -87,6 +88,7 @@ add_library(phonebox-app STATIC
     include/Texts.hpp
     include/TlsIdentity.hpp
     include/ToolRunner.hpp
+    include/Trackpad.hpp
     include/Tray.hpp
     include/UsbLink.hpp
     include/WakeOnLan.hpp
@@ -141,6 +143,7 @@ add_library(phonebox-app STATIC
     src/LooseJson.cpp
     src/MediaArt.cpp
     src/MediaControl.cpp
+    src/Mouse.cpp
     src/Mpris.cpp
     src/NotificationBridge.cpp
     src/OneTimeCode.cpp
@@ -176,6 +179,7 @@ add_library(phonebox-app STATIC
     src/Texts.cpp
     src/TlsIdentity.cpp
     src/ToolRunner.cpp
+    src/Trackpad.cpp
     src/Tray.cpp
     src/UsbLink.cpp
     src/WakeOnLan.cpp
@@ -187,12 +191,24 @@ add_library(phonebox-app STATIC
 
 # Una implementación de HostMetrics y de KeySender por sistema operativo.
 if(WIN32)
-    target_sources(phonebox-app PRIVATE src/HostMetrics_win.cpp src/KeySender_win.cpp)
+    target_sources(phonebox-app PRIVATE src/HostMetrics_win.cpp src/KeySender_win.cpp src/Mouse_win.cpp)
     target_link_libraries(phonebox-app PUBLIC iphlpapi ws2_32)
 elseif(APPLE)
-    target_sources(phonebox-app PRIVATE src/HostMetrics_mac.cpp src/KeySender_mac.cpp)
+    target_sources(phonebox-app PRIVATE src/HostMetrics_mac.cpp src/KeySender_mac.cpp src/Mouse_mac.cpp)
 else()
-    target_sources(phonebox-app PRIVATE src/HostMetrics_linux.cpp src/KeySender_linux.cpp)
+    target_sources(phonebox-app PRIVATE src/HostMetrics_linux.cpp src/KeySender_linux.cpp src/Mouse_linux.cpp)
+
+    # El ratón del trackpad pulsa de verdad con XTest si está; si no, con xdotool o ydotool.
+    find_package(PkgConfig QUIET)
+
+    if(PkgConfig_FOUND)
+        pkg_check_modules(XTEST IMPORTED_TARGET xtst x11)
+
+        if(XTEST_FOUND)
+            target_link_libraries(phonebox-app PUBLIC PkgConfig::XTEST)
+            target_compile_definitions(phonebox-app PUBLIC PHONEBOX_HAS_XTEST)
+        endif()
+    endif()
     target_link_libraries(phonebox-app PUBLIC Qt6::DBus)
     target_compile_definitions(phonebox-app PUBLIC PHONEBOX_HAS_DBUS)
 endif()
