@@ -43,7 +43,7 @@ El agente .NET se queda en la rama como referencia ejecutable y se borra en la �
   - JSON en camelCase.
   - Si `evSeq` baja, el panel lo toma como un reinicio del agente.
 - **Contrato externo:**
-  - El binario se llama `PhoneBoxAgent(.exe)`.
+  - El binario se llama `phonebox-server` (`phonebox-server.exe` en Windows), todo en minúscula; el agente .NET sigue siendo `PhoneBoxAgent` hasta la etapa 8.
   - Opciones `--port`, `--config`, `--print-install-dir`, `--write-ignored-usb` y `--restart`.
   - La línea de log `phone USB port N`, que lee `tools/smoke-agent.py`.
   - Las rutas `/api/hooks/*`, que ya están escritas en `~/.claude/settings.json` y en los demás hooks instalados (`ClaudeHook.cs:449`).
@@ -213,7 +213,7 @@ Estado: hecha en lo que se usa, en Linux. Hecho: `ApprovalStore`, `/api/approval
    cmake --build build/debug -j 8
    ctest --test-dir build/debug
    ```
-2. **Prueba de humo:** ejecutar `python3 tools/smoke-agent.py build/debug/bin/PhoneBoxAgent --version <v>`. Se adapta en cada etapa a las rutas que ya existen. En la etapa 1 comprueba:
+2. **Prueba de humo:** ejecutar `python3 tools/smoke-agent.py build/debug/bin/phonebox-server --version <v>`. Se adapta en cada etapa a las rutas que ya existen. En la etapa 1 comprueba:
    - las formas de `/api/state`, `/api/config` y `/api/info`;
    - un 401 en el puerto USB sin clave;
    - un 403 con un `Origin` ajeno.

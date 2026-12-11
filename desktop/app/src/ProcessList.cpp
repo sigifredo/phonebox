@@ -43,7 +43,7 @@ namespace
         static const QSet<QString> names = [] {
             QSet<QString> set;
 
-            for (const char *name : {"systemd", "init", "kthreadd", "xorg", "xwayland", "gnome-shell", "gnome-session-binary", "plasmashell", "kwin_x11", "kwin_wayland", "mutter", "pipewire", "pipewire-pulse", "wireplumber", "pulseaudio", "dbus-daemon", "dbus-broker", "sshd", "login", "gdm", "sddm", "lightdm", "networkmanager", "polkitd", "udisksd", "upowerd", "kernel_task", "launchd", "windowserver", "loginwindow", "dock", "finder", "systemuiserver", "coreaudiod", "mds", "mds_stores", "cfprefsd", "distnoted", "controlcenter", "notificationcenter", "phoneboxagent", "adb"})
+            for (const char *name : {"systemd", "init", "kthreadd", "xorg", "xwayland", "gnome-shell", "gnome-session-binary", "plasmashell", "kwin_x11", "kwin_wayland", "mutter", "pipewire", "pipewire-pulse", "wireplumber", "pulseaudio", "dbus-daemon", "dbus-broker", "sshd", "login", "gdm", "sddm", "lightdm", "networkmanager", "polkitd", "udisksd", "upowerd", "kernel_task", "launchd", "windowserver", "loginwindow", "dock", "finder", "systemuiserver", "coreaudiod", "mds", "mds_stores", "cfprefsd", "distnoted", "controlcenter", "notificationcenter", "phoneboxagent", "phonebox-server", "adb"})
                 set.insert(QString::fromLatin1(name));
 
             return set;

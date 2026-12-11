@@ -1,7 +1,7 @@
 # El agente de escritorio de PhoneBox.
 #
 #   phonebox-app  biblioteca con todo el agente (la enlazan el ejecutable y las pruebas).
-#   PhoneBoxAgent el ejecutable: solo el arranque.
+#   phonebox-server el ejecutable: solo el arranque.
 add_library(phonebox-app STATIC
     include/AdbClient.hpp
     include/AdbReverse.hpp
@@ -267,9 +267,9 @@ target_link_libraries(phonebox-app PUBLIC
     OpenSSL::Crypto
 )
 
-qt_add_executable(PhoneBoxAgent
+qt_add_executable(phonebox-server
     src/main.cpp
 )
 
-target_link_libraries(PhoneBoxAgent PRIVATE phonebox-app)
-install(TARGETS PhoneBoxAgent RUNTIME DESTINATION bin)
+target_link_libraries(phonebox-server PRIVATE phonebox-app)
+install(TARGETS phonebox-server RUNTIME DESTINATION bin)

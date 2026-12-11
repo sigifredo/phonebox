@@ -53,7 +53,7 @@ int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
 
-    QCoreApplication::setApplicationName(QStringLiteral("PhoneBoxAgent"));
+    QCoreApplication::setApplicationName(QStringLiteral("phonebox-server"));
     QCoreApplication::setApplicationVersion(QStringLiteral(PHONEBOX_VERSION));
     QApplication::setQuitOnLastWindowClosed(false);
 

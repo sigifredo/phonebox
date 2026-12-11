@@ -220,6 +220,7 @@ private slots:
         QVERIFY(ProcessList::isProtected("systemd"));
         QVERIFY(ProcessList::isProtected("Xorg"));
         QVERIFY(ProcessList::isProtected("PhoneBoxAgent"));
+        QVERIFY(ProcessList::isProtected("phonebox-server"));
         QVERIFY(!ProcessList::isProtected("firefox"));
 
         ProcessList list;

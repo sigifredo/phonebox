@@ -6,6 +6,7 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Agregado
 
+- Etapa 5 (cambio): el ejecutable se llama `phonebox-server`, todo en minúscula (antes `PhoneBoxAgent`). Los scripts de instalación y de release siguen con el nombre del agente .NET hasta la etapa 8.
 - Etapa 5: el widget Trackpad (`/api/trackpad` por WebSocket o POST; mover, pulsar, arrastrar y desplazar; XTest en X11 y `ydotool` en Wayland). Solo en Linux por ahora.
 - Etapa 5: la GPU en el estado del sistema (`pc.gpu` y `pc.gpus`, solo Linux): NVIDIA por `nvidia-smi` y AMD o Intel por sysfs, con carga, memoria, temperaturas, potencia, relojes, ventilador y controlador. Solo se lee mientras una página muestra un widget que usa la GPU (detalles, o una métrica, indicador o gráfico con serie de GPU); no despierta una tarjeta que el núcleo suspendió y `nvidiaSmi: false` lo apaga. Probado en vivo con una GTX 1660 SUPER; AMD solo con datos de prueba, y falta la carga de Intel (necesita leer `fdinfo`).
 - Etapa 5: los comandos del sistema del control deck: bloquear, apagar la pantalla, el pánico (silencia todas las salidas y entradas) y apagar, reiniciar, suspender o hibernar con `controls.allowPower` y confirmación en dos pasos (armar y confirmar entre 1,5 y 6 s después). La parte de apagar no se ejecutó de verdad, solo sus rechazos.

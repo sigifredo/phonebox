@@ -13,7 +13,7 @@ class TstPhoneboxCommandLine : public QObject
 private slots:
     void defaults()
     {
-        const CommandLine options = CommandLine::parse({"PhoneBoxAgent"});
+        const CommandLine options = CommandLine::parse({"phonebox-server"});
 
         QVERIFY(options.error.isEmpty());
         QCOMPARE(options.port, 8765);
@@ -23,7 +23,7 @@ private slots:
 
     void readsEveryOption()
     {
-        const CommandLine options = CommandLine::parse({"PhoneBoxAgent", "--port", "9000", "--config", "x.json", "--restart", "--print-install-dir", "--write-ignored-usb", "out.txt"});
+        const CommandLine options = CommandLine::parse({"phonebox-server", "--port", "9000", "--config", "x.json", "--restart", "--print-install-dir", "--write-ignored-usb", "out.txt"});
 
         QVERIFY(options.error.isEmpty());
         QCOMPARE(options.port, 9000);
@@ -35,10 +35,10 @@ private slots:
 
     void refusesABadPort()
     {
-        QVERIFY(!CommandLine::parse({"PhoneBoxAgent", "--port", "80"}).error.isEmpty());
-        QVERIFY(!CommandLine::parse({"PhoneBoxAgent", "--port", "abc"}).error.isEmpty());
-        QVERIFY(!CommandLine::parse({"PhoneBoxAgent", "--port"}).error.isEmpty());
-        QVERIFY(!CommandLine::parse({"PhoneBoxAgent", "--config"}).error.isEmpty());
+        QVERIFY(!CommandLine::parse({"phonebox-server", "--port", "80"}).error.isEmpty());
+        QVERIFY(!CommandLine::parse({"phonebox-server", "--port", "abc"}).error.isEmpty());
+        QVERIFY(!CommandLine::parse({"phonebox-server", "--port"}).error.isEmpty());
+        QVERIFY(!CommandLine::parse({"phonebox-server", "--config"}).error.isEmpty());
     }
 };
 

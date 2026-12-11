@@ -60,7 +60,7 @@ find_package(Python3 COMPONENTS Interpreter)
 
 if(Python3_FOUND)
     add_test(NAME smoke_agent
-        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/smoke_agent.py $<TARGET_FILE:PhoneBoxAgent> --version ${PROJECT_VERSION})
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/smoke_agent.py $<TARGET_FILE:phonebox-server> --version ${PROJECT_VERSION})
 endif()
 
 phonebox_add_test(tst_phonebox_webhooks

@@ -90,7 +90,7 @@ namespace
 
 QString KeySender::accessibilityHint()
 {
-    return QStringLiteral("macOS refused: allow PhoneBoxAgent in System Settings › Privacy & Security › Accessibility. If it is already listed, remove it there with − and add it again");
+    return QStringLiteral("macOS refused: allow phonebox-server in System Settings › Privacy & Security › Accessibility. If it is already listed, remove it there with − and add it again");
 }
 
 bool KeySender::isModifier(const QString &key) { return key == QLatin1String("ctrl") || key == QLatin1String("shift") || key == QLatin1String("alt") || key == QLatin1String("win"); }
