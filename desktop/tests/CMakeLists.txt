@@ -244,3 +244,10 @@ phonebox_add_test(tst_phonebox_photos
     LIBS
         phonebox-app
 )
+
+phonebox_add_test(tst_phonebox_cameras
+    SOURCES
+        tst_phonebox_cameras.cpp
+    LIBS
+        phonebox-app
+)

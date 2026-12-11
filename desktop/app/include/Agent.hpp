@@ -10,6 +10,7 @@
 #include <AudioControl.hpp>
 #include <BeaconAnnouncer.hpp>
 #include <BridgeStream.hpp>
+#include <CameraFeeds.hpp>
 #include <ChargeGuard.hpp>
 #include <ClipboardBridge.hpp>
 #include <ClipboardHistory.hpp>
@@ -106,6 +107,7 @@ private:
     mutable AudioControl audio_;
     std::unique_ptr<BeaconAnnouncer> beacon_;
     BridgeStream bridgeStream_;
+    CameraFeeds cameras_;
     ChargeGuard charge_;
     ClipboardHistory clipboard_;
     ClipboardBridge clipboardBridge_;

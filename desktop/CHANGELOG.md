@@ -7,6 +7,7 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 ### Agregado
 
 - Etapa 5: el widget Trackpad (`/api/trackpad` por WebSocket o POST; mover, pulsar, arrastrar y desplazar; XTest en X11 y `ydotool` en Wayland). Solo en Linux por ahora.
+- Etapa 5: las cámaras RTSP del widget Cámara (`/api/camera`: ffmpeg solo mientras alguien la pide, se reinicia con espera creciente, 204 si el widget ya tiene la imagen y las claves tapadas en el registro). La pantalla del equipo como cámara es de Windows. No probé con una cámara real: solo el camino de fallo y las pruebas unitarias.
 - Etapa 5: las acciones del control deck (`controls.actions`: tareas y servidores con su salida, sonidos y radios con ffplay, mpv o vlc, teclas, texto, atajos, rutas de audio con `pactl` y OSC) y la lista de atajos en `/api/controls/state`. Quedan sin hacer MIDI, los flujos de GitHub y el mezclador externo.
 - Etapa 5: el marco de fotos con una carpeta local (`/api/photos`: ids por ejecución, fotos reducidas a 1600 px y el nombre del archivo si el widget lo pide). `photos.folder` se escribe a mano en `config.json`; falta Immich y su ajuste en la ventana.
 - Etapa 5: las barras de espectro (`/api/spectrum` y el evento `spectrum` del flujo: 48 bandas a 30 por segundo, capturando el monitor de la salida con `parec` solo mientras un widget lo pide).

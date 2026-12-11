@@ -19,6 +19,7 @@ add_library(phonebox-app STATIC
     include/BridgeEventStream.hpp
     include/BridgeStream.hpp
     include/BrowserGuard.hpp
+    include/CameraFeeds.hpp
     include/ChargeGuard.hpp
     include/ClaudeHook.hpp
     include/ClaudeTranscript.hpp
@@ -46,6 +47,7 @@ add_library(phonebox-app STATIC
     include/HttpRequest.hpp
     include/HttpResponse.hpp
     include/HttpServer.hpp
+    include/JpegSplitter.hpp
     include/KeySender.hpp
     include/Lan.hpp
     include/LlamaSwapMonitor.hpp
@@ -117,6 +119,7 @@ add_library(phonebox-app STATIC
     src/BridgeEventStream.cpp
     src/BridgeStream.cpp
     src/BrowserGuard.cpp
+    src/CameraFeeds.cpp
     src/ChargeGuard.cpp
     src/ClaudeHook.cpp
     src/ClaudeTranscript.cpp
@@ -143,6 +146,7 @@ add_library(phonebox-app STATIC
     src/HttpRequest.cpp
     src/HttpResponse.cpp
     src/HttpServer.cpp
+    src/JpegSplitter.cpp
     src/KeySender.cpp
     src/Lan.cpp
     src/LlamaSwapMonitor.cpp

@@ -57,6 +57,7 @@ namespace
 Agent::Agent(int port, QObject *parent)
     : QObject(parent)
     , approvals_(push_)
+    , cameras_(config_)
     , charge_(ChargeGuard::Hooks{{}, [this] { return config_.get().value(QStringLiteral("charge")).toObject(); }, [this](const QString &id) { return Shortcuts::run(config_.get(), id); }, [] { return PhoneBattery::last(); }, [this](const QString &entity, bool on) {
           const QJsonObject ha = config_.get().value(QStringLiteral("homeAssistant")).toObject();
 
@@ -555,6 +556,26 @@ HttpResponse Agent::route(const HttpRequest &request)
 
             return response;
         }
+    }
+
+    // La cámara de un widget: la última imagen en JPEG, o un estado si no hay una fresca.
+    if (get && path == QLatin1String("/api/camera"))
+    {
+        const CameraFeeds::Route route = request.localPort == port_ ? CameraFeeds::Route::Local : (request.localPort == usb_->port() ? CameraFeeds::Route::Usb : CameraFeeds::Route::Wifi);
+        const QString fresh = request.queryValue(QStringLiteral("fresh"));
+        const CameraFeeds::Answer answer = cameras_.frame(request.header(QStringLiteral("x-phonebox-device")), request.queryValue(QStringLiteral("widget")), fresh == QLatin1String("true") || fresh == QLatin1String("1"), route, request.queryValue(QStringLiteral("screen")) == QLatin1String("1"));
+
+        if (answer.status == 204)
+            return HttpResponse::empty(204);
+
+        if (answer.jpeg.isEmpty())
+            return HttpResponse::json(QJsonObject{{"state", answer.state}}, answer.status);
+
+        HttpResponse response = HttpResponse::bytes(answer.jpeg, QStringLiteral("image/jpeg"));
+
+        response.headers.append({QStringLiteral("X-Content-Type-Options"), QStringLiteral("nosniff")});
+
+        return response;
     }
 
     if (get && path == QLatin1String("/api/llamaswap"))
