@@ -2,6 +2,7 @@
 
 // own
 #include <ControlDeck.hpp>
+#include <Mpris.hpp>
 #include <ToolRunner.hpp>
 
 // qt
@@ -69,10 +70,13 @@ QJsonArray ControlDeck::applications(const QList<AppAudio::Stream> &streams)
     return out;
 }
 
-QJsonObject ControlDeck::command(const QString &kind, const QString &id, int value, int muted)
+QJsonObject ControlDeck::command(const QString &kind, const QString &id, const QString &op, int value, int muted)
 {
     if (id.size() > 2048)
         return result(false, QStringLiteral("Invalid control request"));
+
+    if (kind == QLatin1String("media"))
+        return mediaCommand(id, op, value);
 
     if (value < 0 && muted < 0)
         return result(false, QStringLiteral("Choose a volume or mute state"));
@@ -134,6 +138,52 @@ QJsonObject ControlDeck::command(const QString &kind, const QString &id, int val
 QString ControlDeck::key(const AppAudio::Stream &stream) { return (stream.binary.isEmpty() ? stream.name : stream.binary).trimmed().toLower(); }
 
 QJsonObject ControlDeck::levels() { return QJsonObject{{"devices", QJsonArray()}, {"sessions", QJsonArray()}}; }
+
+QJsonObject ControlDeck::mediaCommand(const QString &id, const QString &op, int value)
+{
+    QString service;
+
+    for (const Mpris::Candidate &candidate : Mpris::readAll())
+        if (candidate.media.player == id)
+            service = candidate.service;
+
+    if (service.isEmpty())
+        return result(false, QStringLiteral("Select an active media player"));
+
+    bool ok = false;
+
+    if (op == QLatin1String("playpause"))
+        ok = Mpris::call(service, QStringLiteral("PlayPause"));
+    else if (op == QLatin1String("next"))
+        ok = Mpris::call(service, QStringLiteral("Next"));
+    else if (op == QLatin1String("prev"))
+        ok = Mpris::call(service, QStringLiteral("Previous"));
+    else if (op == QLatin1String("seek") && value >= 0)
+        ok = Mpris::seek(service, value);
+    else if (op == QLatin1String("shuffle"))
+        ok = Mpris::setShuffle(service, value != 0);
+    else if (op == QLatin1String("repeat"))
+        ok = Mpris::setLoop(service, value == 1 ? QStringLiteral("Track") : (value == 2 ? QStringLiteral("Playlist") : QStringLiteral("None")));
+    else
+        return result(false, QStringLiteral("Unknown media control"));
+
+    return ok ? result(true) : result(false, QStringLiteral("Media control failed"));
+}
+
+QJsonArray ControlDeck::mediaPlayers()
+{
+    QJsonArray out;
+
+    for (const Mpris::Candidate &candidate : Mpris::readAll())
+    {
+        const MediaControl::Snapshot &media = candidate.media;
+        const QString repeat = media.repeat == QLatin1String("Playlist") ? QStringLiteral("List") : media.repeat;
+
+        out.append(QJsonObject{{"id", media.player}, {"name", media.app}, {"title", media.title}, {"playing", media.playing}, {"position", static_cast<double>(media.posMs)}, {"duration", static_cast<double>(media.durMs)}, {"canSeek", media.canSeek}, {"canShuffle", media.canShuffle}, {"canRepeat", media.canRepeat}, {"shuffle", media.shuffle}, {"repeat", repeat}});
+    }
+
+    return out;
+}
 
 QList<ControlDeck::Device> ControlDeck::parseDevices(const QString &text, bool output, const QString &defaultName)
 {
@@ -216,5 +266,5 @@ QJsonObject ControlDeck::state()
     if (!available)
         audio[QStringLiteral("error")] = QStringLiteral("Audio is unavailable on this computer");
 
-    return QJsonObject{{"platform", QStringLiteral("linux")}, {"audio", audio}, {"media", QJsonArray()}, {"monitors", QJsonArray()}, {"powerPlans", QJsonArray()}, {"midi", QJsonArray()}, {"hardwareLoading", false}, {"actions", QJsonArray()}, {"shortcuts", QJsonArray()}, {"profiles", QJsonArray()}, {"allowListening", false}, {"allowPower", false}, {"ducking", false}, {"micsToUnmute", QJsonArray()}, {"equalizer", QJsonValue(QJsonValue::Null)}, {"sleep", QJsonArray()}};
+    return QJsonObject{{"platform", QStringLiteral("linux")}, {"audio", audio}, {"media", mediaPlayers()}, {"monitors", QJsonArray()}, {"powerPlans", QJsonArray()}, {"midi", QJsonArray()}, {"hardwareLoading", false}, {"actions", QJsonArray()}, {"shortcuts", QJsonArray()}, {"profiles", QJsonArray()}, {"allowListening", false}, {"allowPower", false}, {"ducking", false}, {"micsToUnmute", QJsonArray()}, {"equalizer", QJsonValue(QJsonValue::Null)}, {"sleep", QJsonArray()}};
 }

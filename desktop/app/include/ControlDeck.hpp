@@ -35,14 +35,20 @@ public:
     /// @brief Las aplicaciones sonando, una por aplicación (`application:<clave>`), con el volumen más alto y silenciada solo si todas lo están.
     static QJsonArray applications(const QList<AppAudio::Stream> &streams);
 
-    /// @brief Hace un comando: @p kind `session` (una aplicación) o `device`; @p value es el volumen (-1 si no cambia) y @p muted el silencio (-1 si no cambia).
-    static QJsonObject command(const QString &kind, const QString &id, int value, int muted);
+    /// @brief Hace un comando: @p kind `session` (una aplicación), `device` o `media` (con @p op); @p value es el volumen (-1 si no cambia) y @p muted el silencio (-1 si no cambia).
+    static QJsonObject command(const QString &kind, const QString &id, const QString &op, int value, int muted);
 
     /// @brief La clave de la aplicación a la que pertenece un flujo (su programa, o su nombre).
     static QString key(const AppAudio::Stream &stream);
 
     /// @brief Los niveles de los medidores (siempre vacíos: en Linux no se miden).
     static QJsonObject levels();
+
+    /// @brief Un comando de medios sobre el reproductor @p id: `playpause`, `next`, `prev`, `seek` (@p value en ms), `shuffle` (0 o 1) o `repeat` (0 ninguna, 1 pista, 2 lista).
+    static QJsonObject mediaCommand(const QString &id, const QString &op, int value);
+
+    /// @brief Los reproductores de medios abiertos como los ve el teléfono (`id`, `name`, `title`, `playing`, `position`, `duration`, `canSeek`, `canShuffle`, `canRepeat`, `shuffle`, `repeat`).
+    static QJsonArray mediaPlayers();
 
     /// @brief Lee la salida de `pactl list sinks` o `pactl list sources`; @p defaultName es el dispositivo por defecto.
     static QList<Device> parseDevices(const QString &text, bool output, const QString &defaultName);

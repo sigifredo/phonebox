@@ -30,11 +30,15 @@ public:
         QString app;
         QString artUrl;
         QString artist;
+        bool canRepeat = false;
         bool canSeek = true;
+        bool canShuffle = false;
         qint64 durMs = 0;
         QString player;
         bool playing = false;
         qint64 posMs = 0;
+        QString repeat = QStringLiteral("None");
+        bool shuffle = false;
         QString title;
     };
 

@@ -60,6 +60,12 @@ public:
     /// @brief Los servicios MPRIS abiertos, en orden alfabético.
     static QStringList services();
 
+    /// @brief Pone `LoopStatus` (`None`, `Track` o `Playlist`) en @p service. false si no se pudo.
+    static bool setLoop(const QString &service, const QString &status);
+
+    /// @brief Pone `Shuffle` en @p service. false si no se pudo.
+    static bool setShuffle(const QString &service, bool on);
+
     /// @brief El nombre corto del reproductor (`brave`), sin el prefijo ni el pid de la copia.
     static QString shortName(const QString &service);
 };

@@ -106,7 +106,7 @@ HttpResponse PcApi::handle(const HttpRequest &request, Context &context, bool &h
         const int value = request.queryValue(QStringLiteral("value")).toInt(&hasValue);
         const QString muted = request.queryValue(QStringLiteral("muted"));
 
-        return HttpResponse::json(ControlDeck::command(path.mid(QStringLiteral("/api/controls/command/").size()), request.queryValue(QStringLiteral("id")), hasValue ? value : -1, muted == QLatin1String("true") ? 1 : (muted == QLatin1String("false") ? 0 : -1)));
+        return HttpResponse::json(ControlDeck::command(path.mid(QStringLiteral("/api/controls/command/").size()), request.queryValue(QStringLiteral("id")), request.queryValue(QStringLiteral("op")), hasValue ? value : -1, muted == QLatin1String("true") ? 1 : (muted == QLatin1String("false") ? 0 : -1)));
     }
 
     if (get && path == QLatin1String("/api/media"))

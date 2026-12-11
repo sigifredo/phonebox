@@ -57,9 +57,9 @@ private slots:
 
     void refusesAnEmptyCommand()
     {
-        QVERIFY(!ControlDeck::command(QStringLiteral("session"), QStringLiteral("application:x"), -1, -1).value("ok").toBool());
-        QVERIFY(!ControlDeck::command(QStringLiteral("session"), QStringLiteral("application:x"), 500, -1).value("ok").toBool());
-        QVERIFY(!ControlDeck::command(QStringLiteral("nada"), QStringLiteral("x"), 10, -1).value("ok").toBool());
+        QVERIFY(!ControlDeck::command(QStringLiteral("session"), QStringLiteral("application:x"), QString(), -1, -1).value("ok").toBool());
+        QVERIFY(!ControlDeck::command(QStringLiteral("session"), QStringLiteral("application:x"), QString(), 500, -1).value("ok").toBool());
+        QVERIFY(!ControlDeck::command(QStringLiteral("nada"), QStringLiteral("x"), QString(), 10, -1).value("ok").toBool());
     }
 };
 

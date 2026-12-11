@@ -157,6 +157,10 @@ std::optional<MediaControl::Snapshot> Mpris::fromProperties(const QString &servi
     media.posMs = qMax<qint64>(0, properties.value(QStringLiteral("Position")).toLongLong() / 1000);
     media.title = title;
     media.canSeek = media.durMs > 0 && properties.value(QStringLiteral("CanSeek"), true).toBool();
+    media.canShuffle = properties.contains(QStringLiteral("Shuffle")) && properties.value(QStringLiteral("CanControl"), true).toBool();
+    media.shuffle = properties.value(QStringLiteral("Shuffle")).toBool();
+    media.canRepeat = properties.contains(QStringLiteral("LoopStatus")) && properties.value(QStringLiteral("CanControl"), true).toBool();
+    media.repeat = properties.value(QStringLiteral("LoopStatus"), QStringLiteral("None")).toString();
 
     return media;
 #else
@@ -210,6 +214,49 @@ QList<Mpris::Candidate> Mpris::readAll()
     }
 
     return out;
+}
+
+#if defined(PHONEBOX_HAS_DBUS)
+namespace
+{
+    bool setPlayerProperty(const QString &service, const QString &name, const QVariant &value)
+    {
+        QDBusConnection bus = QDBusConnection::sessionBus();
+
+        if (!bus.isConnected() || !service.startsWith(QStringLiteral("org.mpris.MediaPlayer2.")))
+            return false;
+
+        QDBusMessage set = QDBusMessage::createMethodCall(service, QStringLiteral("/org/mpris/MediaPlayer2"), QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("Set"));
+
+        set << QStringLiteral("org.mpris.MediaPlayer2.Player") << name << QVariant::fromValue(QDBusVariant(value));
+
+        return bus.call(set, QDBus::Block, 1500).type() == QDBusMessage::ReplyMessage;
+    }
+} // namespace
+#endif
+
+bool Mpris::setLoop(const QString &service, const QString &status)
+{
+#if defined(PHONEBOX_HAS_DBUS)
+    return setPlayerProperty(service, QStringLiteral("LoopStatus"), status);
+#else
+    Q_UNUSED(service)
+    Q_UNUSED(status)
+
+    return false;
+#endif
+}
+
+bool Mpris::setShuffle(const QString &service, bool on)
+{
+#if defined(PHONEBOX_HAS_DBUS)
+    return setPlayerProperty(service, QStringLiteral("Shuffle"), on);
+#else
+    Q_UNUSED(service)
+    Q_UNUSED(on)
+
+    return false;
+#endif
 }
 
 bool Mpris::seek(const QString &service, qint64 positionMs)
