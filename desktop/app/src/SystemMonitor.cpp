@@ -1,6 +1,7 @@
 
 
 // own
+#include <ConfigStore.hpp>
 #include <SystemMonitor.hpp>
 
 // qt
@@ -18,8 +19,9 @@ namespace
     double round1(double value) { return qRound64(value * 10.0) / 10.0; }
 } // namespace
 
-SystemMonitor::SystemMonitor(QObject *parent)
+SystemMonitor::SystemMonitor(const ConfigStore *config, QObject *parent)
     : QObject(parent)
+    , config_(config)
     , cpuName_(HostMetrics::cpuName())
     , runId_(QUuid::createUuid().toString(QUuid::Id128))
 {
@@ -65,6 +67,10 @@ void SystemMonitor::sample()
     if (ticks_++ % 15 == 0)
         disks_ = readDisks();
 
+    if (config_ != nullptr)
+        gpu_.update(config_->get());
+
+    const QJsonArray gpus = gpu_.json();
     const HostMetrics::Memory memory = HostMetrics::memory();
     const HostMetrics::Memory swap = HostMetrics::swap();
     const double temperature = HostMetrics::cpuTemperature();
@@ -77,12 +83,12 @@ void SystemMonitor::sample()
         {"cpuName", cpuName_},
         {"ramUsedGb", round1(static_cast<double>(memory.used) / Gb)},
         {"ramTotalGb", round1(static_cast<double>(memory.total) / Gb)},
-        {"gpu", QJsonValue(QJsonValue::Null)},
+        {"gpu", gpus.isEmpty() ? QJsonValue(QJsonValue::Null) : gpus.first()},
         {"netDownBps", static_cast<double>(qRound64(down))},
         {"netUpBps", static_cast<double>(qRound64(up))},
         {"disks", disks_},
         {"uptimeSec", HostMetrics::uptimeSeconds()},
-        {"gpus", QJsonArray()},
+        {"gpus", gpus},
         {"cpuPower", QJsonValue(QJsonValue::Null)},
         {"seq", static_cast<double>(++seq_)},
         {"runId", runId_},

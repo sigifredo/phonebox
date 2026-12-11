@@ -40,6 +40,7 @@ add_library(phonebox-app STATIC
     include/EventStream.hpp
     include/FeedProxy.hpp
     include/GeneralPage.hpp
+    include/GpuMonitor.hpp
     include/GridLayout.hpp
     include/HomeAssistantSwitch.hpp
     include/HookApi.hpp
@@ -145,6 +146,7 @@ add_library(phonebox-app STATIC
     src/EventStream.cpp
     src/FeedProxy.cpp
     src/GeneralPage.cpp
+    src/GpuMonitor.cpp
     src/GridLayout.cpp
     src/HomeAssistantSwitch.cpp
     src/HookApi.cpp

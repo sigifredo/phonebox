@@ -4,6 +4,7 @@
 #define SYSTEMMONITOR_HPP
 
 // own
+#include <GpuMonitor.hpp>
 #include <HostMetrics.hpp>
 
 // qt
@@ -16,15 +17,14 @@
 /**
  * @brief Mide la CPU, la memoria, la red y los discos una vez por segundo y arma el bloque `pc` del estado del teléfono.
  *
- * Las lecturas del sistema las hace `HostMetrics`. Las GPU y los sensores que necesitan programas externos llegan en la etapa 4:
- * mientras tanto sus campos van vacíos, con la forma que espera el panel.
+ * Las lecturas del sistema las hace `HostMetrics`. La GPU la lee `GpuMonitor` solo si una página muestra un widget que la usa; los sensores que necesitan programas externos van vacíos, con la forma que espera el panel.
  */
 class SystemMonitor : public QObject
 {
     Q_OBJECT
 
 public:
-    explicit SystemMonitor(QObject *parent = nullptr);
+    explicit SystemMonitor(const class ConfigStore *config = nullptr, QObject *parent = nullptr);
 
     /// @brief La última muestra, con `seq` y `runId` para que el panel distinga una muestra nueva de la misma enviada otra vez.
     QJsonObject read() const;
@@ -36,9 +36,11 @@ public:
     void start();
 
 private:
+    const class ConfigStore *config_;
     QString cpuName_;
     HostMetrics::CpuTimes cpuTimes_;
     QJsonArray disks_;
+    GpuMonitor gpu_;
     mutable QMutex lock_;
     HostMetrics::NetBytes net_;
     qint64 netAt_ = 0;

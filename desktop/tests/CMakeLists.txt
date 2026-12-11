@@ -279,3 +279,10 @@ phonebox_add_test(tst_phonebox_levelmeters
     LIBS
         phonebox-app
 )
+
+phonebox_add_test(tst_phonebox_gpu
+    SOURCES
+        tst_phonebox_gpu.cpp
+    LIBS
+        phonebox-app
+)
