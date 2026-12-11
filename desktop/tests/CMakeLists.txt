@@ -174,3 +174,10 @@ phonebox_add_test(tst_phonebox_rules
     LIBS
         phonebox-app
 )
+
+phonebox_add_test(tst_phonebox_approvals
+    SOURCES
+        tst_phonebox_approvals.cpp
+    LIBS
+        phonebox-app
+)

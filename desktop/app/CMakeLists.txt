@@ -8,6 +8,7 @@ add_library(phonebox-app STATIC
     include/Agent.hpp
     include/AppAudio.hpp
     include/AppCatalog.hpp
+    include/ApprovalStore.hpp
     include/AppPaths.hpp
     include/AudioControl.hpp
     include/AutomationApi.hpp
@@ -19,6 +20,7 @@ add_library(phonebox-app STATIC
     include/BridgeStream.hpp
     include/BrowserGuard.hpp
     include/ChargeGuard.hpp
+    include/ClaudeHook.hpp
     include/ClipboardBridge.hpp
     include/ClipboardHistory.hpp
     include/CommandLine.hpp
@@ -31,6 +33,7 @@ add_library(phonebox-app STATIC
     include/GeneralPage.hpp
     include/GridLayout.hpp
     include/HomeAssistantSwitch.hpp
+    include/HookApi.hpp
     include/HostMetrics.hpp
     include/HttpConnection.hpp
     include/HttpRequest.hpp
@@ -85,6 +88,7 @@ add_library(phonebox-app STATIC
     src/Agent.cpp
     src/AppAudio.cpp
     src/AppCatalog.cpp
+    src/ApprovalStore.cpp
     src/AppPaths.cpp
     src/AudioControl.cpp
     src/AutomationApi.cpp
@@ -96,6 +100,7 @@ add_library(phonebox-app STATIC
     src/BridgeStream.cpp
     src/BrowserGuard.cpp
     src/ChargeGuard.cpp
+    src/ClaudeHook.cpp
     src/ClipboardBridge.cpp
     src/ClipboardHistory.cpp
     src/CommandLine.cpp
@@ -108,6 +113,7 @@ add_library(phonebox-app STATIC
     src/GeneralPage.cpp
     src/GridLayout.cpp
     src/HomeAssistantSwitch.cpp
+    src/HookApi.cpp
     src/HttpConnection.cpp
     src/HttpRequest.cpp
     src/HttpResponse.cpp

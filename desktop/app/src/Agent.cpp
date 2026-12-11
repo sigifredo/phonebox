@@ -8,8 +8,10 @@
 #include <BatteryList.hpp>
 #include <BridgeApi.hpp>
 #include <BridgeEventStream.hpp>
+#include <ClaudeHook.hpp>
 #include <FeedProxy.hpp>
 #include <HomeAssistantSwitch.hpp>
+#include <HookApi.hpp>
 #include <Lan.hpp>
 #include <LooseJson.hpp>
 #include <PcApi.hpp>
@@ -49,6 +51,7 @@ namespace
 
 Agent::Agent(int port, QObject *parent)
     : QObject(parent)
+    , approvals_(push_)
     , charge_(ChargeGuard::Hooks{{}, [this] { return config_.get().value(QStringLiteral("charge")).toObject(); }, [this](const QString &id) { return Shortcuts::run(config_.get(), id); }, [] { return PhoneBattery::last(); }, [this](const QString &entity, bool on) {
           const QJsonObject ha = config_.get().value(QStringLiteral("homeAssistant")).toObject();
 
@@ -252,6 +255,12 @@ void Agent::handle(const HttpRequest &request, HttpResponder responder)
         return;
     }
 
+    // Los ganchos de los agentes de IA esperan al teléfono: responden cuando este contesta, sin bloquear al resto.
+    HookApi::Context hooks{approvals_, config_, [this] { return desktop_.idleSeconds(); }, [this] { return !via().isEmpty(); }, port_, ClaudeHook::settingsPath()};
+
+    if (HookApi::handle(routed, responder, hooks))
+        return;
+
     // El proxy de feeds espera a la red: responde cuando termina, sin bloquear al resto.
     if (routed.method == QLatin1String("GET") && routed.path.compare(QStringLiteral("/api/proxy"), Qt::CaseInsensitive) == 0)
     {
@@ -452,9 +461,6 @@ HttpResponse Agent::route(const HttpRequest &request)
 
     if (get && path == QLatin1String("/api/wake/macs"))
         return HttpResponse::json(QJsonObject{{"macs", QJsonArray::fromStringList(WakeOnLan::localMacs())}});
-
-    if (get && path == QLatin1String("/api/approvals"))
-        return HttpResponse::json(QJsonObject{{"items", QJsonArray()}, {"now", static_cast<double>(QDateTime::currentMSecsSinceEpoch())}});
 
     if (get && path == QLatin1String("/api/quotas"))
         return HttpResponse::json(QJsonObject{{"providers", QJsonArray()}, {"overview", QJsonValue(QJsonValue::Null)}});

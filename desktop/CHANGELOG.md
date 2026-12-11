@@ -6,6 +6,7 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Agregado
 
+- Etapa 6, primera parte (Linux): `ApprovalStore` con `/api/approvals` y la decisión del teléfono, y los ganchos de Claude Code (`/api/hooks/claude/permission`, `/continued` y `/stop`) que esperan al teléfono sin bloquear al resto, con su instalación en `~/.claude/settings.json` (`/api/claude/hook`). Faltan Codex, Cursor, Copilot, Pi, WorkBuddy, `/api/work`, las cuotas y las sesiones.
 - Etapa 1 del agente de escritorio en C++/Qt: el panel del teléfono funciona por USB con datos reales de la PC (CPU, memoria, red, discos y tiempo encendido).
 - Servidores local (HTTP), USB (TLS en un puerto libre) y Wi-Fi (TLS, opcional) con las mismas reglas de acceso que el agente .NET.
 - `adb reverse`, lectura de la clave de la app y entrega de la huella del certificado.

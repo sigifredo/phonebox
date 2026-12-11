@@ -6,6 +6,7 @@
 // own
 #include <AdbReverse.hpp>
 #include <AppCatalog.hpp>
+#include <ApprovalStore.hpp>
 #include <AudioControl.hpp>
 #include <BeaconAnnouncer.hpp>
 #include <BridgeStream.hpp>
@@ -94,6 +95,7 @@ public:
 
 private:
     std::unique_ptr<AdbReverse> adb_;
+    ApprovalStore approvals_;
     mutable AppCatalog apps_;
     mutable AudioControl audio_;
     std::unique_ptr<BeaconAnnouncer> beacon_;
