@@ -541,6 +541,8 @@ body.night #navCard, body.night #navChip { display: none; }
 .ic:active { transform: scale(.88); background: var(--card-hi); }
 .ic.play { width: 50px; height: 50px; background: var(--text); color: #0b0d10; }
 .ic.play svg { width: 26px; height: 26px; }
+.ic.skip svg { width: 26px; height: 26px; }
+.w-media.no-seek .ic.skip, .w-media.idle .ic.skip { opacity: .35; pointer-events: none; }
 .ic.sm { width: 34px; height: 34px; }
 .ic.sm svg { width: 20px; height: 20px; }
 .i-pause, .playing .i-play { display: none; }

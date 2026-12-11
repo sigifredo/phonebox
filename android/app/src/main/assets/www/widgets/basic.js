@@ -369,6 +369,17 @@ W.media = {
       clearTimeout(seekTimer);
       seekTimer = setTimeout(() => endScrub(true), 350); // a run of key presses seeks once
     });
+    // The 5-second buttons: from where the song is now (or where a held bar is), clamped to the song, as one seek like the bar's
+    box.querySelectorAll('[data-skip]').forEach((btn) => btn.addEventListener('click', () => {
+      if (!canScrub()) return;
+      haptic();
+      const base = scrub ? scrub.ms : nowMs();
+      const ms = Math.round(Math.min(Math.max(0, media.durMs - 1000), Math.max(0, base + Number(btn.dataset.skip))));
+      if (scrub) { scrub.ms = ms; paintScrub(ms); return endScrub(true); }
+      seekMedia(ms);
+      if (media.phone) phoneMediaControl('seek', ms);
+      else api('/media/seek?ms=' + ms, 'POST').catch(() => {});
+    }));
     const paintVol = (v) => { vol.style.setProperty('--p', v + '%'); q('.vol-val').textContent = v; };
     let volSend = null, prevVolSend = null;
     const cancelVolumeDrag = () => {
@@ -509,6 +520,7 @@ W.media = {
         if (m.durMs > 0) {
           bar.setAttribute('aria-valuemax', Math.max(1, Math.round(m.durMs / 1000)));
           bar.setAttribute('aria-disabled', String(!m.canSeek));
+          box.classList.toggle('no-seek', !m.canSeek);
           if (media && !scrub) {
             const pos = nowMs();
             q('.fill').style.width = (pos / m.durMs) * 100 + '%';
@@ -520,6 +532,7 @@ W.media = {
           // no known length (a live stream): no range to move on, and nothing left over from the song before
           bar.setAttribute('aria-valuemax', '0');
           bar.setAttribute('aria-disabled', 'true');
+          box.classList.add('no-seek');
           ariaSec = -1; paintAria(0);
         }
         if (m.artId !== artId) {

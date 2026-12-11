@@ -1472,10 +1472,12 @@ export const mediaHtml = () => `
   <div class="m-progress"><div class="bar" role="slider" tabindex="0" aria-label="Position" aria-valuemin="0"><div class="fill"></div><div class="scrub-tip" aria-hidden="true">0:00</div></div><div class="times"><span class="m-pos">0:00</span><span class="m-dur">0:00</span></div></div>
   <div class="m-controls">
     <button class="ic" data-media="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9.5 12z"/></svg></button>
+    <button class="ic skip" data-skip="-5000" aria-label="${t('w.back5')}" title="${t('w.back5')}"><svg viewBox="0 0 24 24"><path d="M12 5V2L7 6.5 12 11V8a5 5 0 1 1-5 5H5a7 7 0 1 0 7-8z"/><text x="12" y="17.2" text-anchor="middle" font-size="7.5" font-weight="700" font-family="system-ui,sans-serif">5</text></svg></button>
     <button class="ic play" data-media="playpause" aria-label="Play/Pause">
       <svg class="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
       <svg class="i-pause" viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
     </button>
+    <button class="ic skip" data-skip="5000" aria-label="${t('w.fwd5')}" title="${t('w.fwd5')}"><svg viewBox="0 0 24 24"><path d="M12 5V2l5 4.5L12 11V8a5 5 0 1 0 5 5h2a7 7 0 1 1-7-8z"/><text x="12" y="17.2" text-anchor="middle" font-size="7.5" font-weight="700" font-family="system-ui,sans-serif">5</text></svg></button>
     <button class="ic" data-media="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l10.5-7z"/></svg></button>
     <div class="vol">
       <button class="ic sm mute" aria-label="Mute">
