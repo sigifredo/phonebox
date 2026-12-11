@@ -195,3 +195,10 @@ phonebox_add_test(tst_phonebox_quotas
     LIBS
         phonebox-app
 )
+
+phonebox_add_test(tst_phonebox_transcript
+    SOURCES
+        tst_phonebox_transcript.cpp
+    LIBS
+        phonebox-app
+)

@@ -9,6 +9,7 @@
 #include <BridgeApi.hpp>
 #include <BridgeEventStream.hpp>
 #include <ClaudeHook.hpp>
+#include <ClaudeTranscript.hpp>
 #include <FeedProxy.hpp>
 #include <HomeAssistantSwitch.hpp>
 #include <HookApi.hpp>
@@ -24,6 +25,7 @@
 
 // qt
 #include <QDateTime>
+#include <QDir>
 #include <QFile>
 #include <QHostInfo>
 #include <QJsonArray>
@@ -465,6 +467,9 @@ HttpResponse Agent::route(const HttpRequest &request)
 
     if (get && path == QLatin1String("/api/wake/macs"))
         return HttpResponse::json(QJsonObject{{"macs", QJsonArray::fromStringList(WakeOnLan::localMacs())}});
+
+    if (get && path == QLatin1String("/api/work/conversation"))
+        return HttpResponse::json(ClaudeTranscript::forPhone(ClaudeHook::settingsFrom(config_.get()).shareConversation, sessions_.snapshot(), request.queryValue(QStringLiteral("id")), QDir::homePath() + QStringLiteral("/.claude")));
 
     if (get && path == QLatin1String("/api/work"))
         return HttpResponse::json(sessions_.workJson(WorkBuddyHook::installed(), config_.get()));

@@ -21,6 +21,7 @@ add_library(phonebox-app STATIC
     include/BrowserGuard.hpp
     include/ChargeGuard.hpp
     include/ClaudeHook.hpp
+    include/ClaudeTranscript.hpp
     include/ClipboardBridge.hpp
     include/ClipboardHistory.hpp
     include/CodexHook.hpp
@@ -107,6 +108,7 @@ add_library(phonebox-app STATIC
     src/BrowserGuard.cpp
     src/ChargeGuard.cpp
     src/ClaudeHook.cpp
+    src/ClaudeTranscript.cpp
     src/ClipboardBridge.cpp
     src/ClipboardHistory.cpp
     src/CodexHook.cpp
