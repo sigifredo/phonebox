@@ -38,6 +38,9 @@ public:
     /// @brief Hace un comando: @p kind `session` (una aplicación), `device` o `media` (con @p op); @p value es el volumen (-1 si no cambia) y @p muted el silencio (-1 si no cambia).
     static QJsonObject command(const QString &kind, const QString &id, const QString &op, int value, int muted, const QJsonObject &config);
 
+    /// @brief El comando `equalizer`: @p op `on`, `off`, `reset` o `band` (@p id es la banda y @p value la ganancia en décimas de dB, INT_MIN si no viene).
+    static QJsonObject equalizerCommand(const QString &id, const QString &op, int value, const QJsonObject &config);
+
     /// @brief La clave de la aplicación a la que pertenece un flujo (su programa, o su nombre).
     static QString key(const AppAudio::Stream &stream);
 

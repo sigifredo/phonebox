@@ -11,6 +11,7 @@ add_library(phonebox-app STATIC
     include/ApprovalStore.hpp
     include/AppPaths.hpp
     include/AudioControl.hpp
+    include/AudioEqualizer.hpp
     include/AutomationApi.hpp
     include/Autostart.hpp
     include/BatteryList.hpp
@@ -112,6 +113,7 @@ add_library(phonebox-app STATIC
     src/ApprovalStore.cpp
     src/AppPaths.cpp
     src/AudioControl.cpp
+    src/AudioEqualizer.cpp
     src/AutomationApi.cpp
     src/Autostart.cpp
     src/BatteryList.cpp

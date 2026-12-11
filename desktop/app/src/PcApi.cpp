@@ -17,6 +17,9 @@
 #include <PcApi.hpp>
 #include <ProcessList.hpp>
 
+// std
+#include <limits>
+
 // qt
 #include <QJsonArray>
 #include <QJsonObject>
@@ -110,9 +113,10 @@ HttpResponse PcApi::handle(const HttpRequest &request, Context &context, bool &h
     {
         bool hasValue = false;
         const int value = request.queryValue(QStringLiteral("value")).toInt(&hasValue);
+        const QString kind = path.mid(QStringLiteral("/api/controls/command/").size());
         const QString muted = request.queryValue(QStringLiteral("muted"));
 
-        return HttpResponse::json(ControlDeck::command(path.mid(QStringLiteral("/api/controls/command/").size()), request.queryValue(QStringLiteral("id")), request.queryValue(QStringLiteral("op")), hasValue ? value : -1, muted == QLatin1String("true") ? 1 : (muted == QLatin1String("false") ? 0 : -1), context.config.get()));
+        return HttpResponse::json(ControlDeck::command(kind, request.queryValue(QStringLiteral("id")), request.queryValue(QStringLiteral("op")), hasValue ? value : (kind == QLatin1String("equalizer") ? std::numeric_limits<int>::min() : -1), muted == QLatin1String("true") ? 1 : (muted == QLatin1String("false") ? 0 : -1), context.config.get()));
     }
 
     // Dictado: el texto que reconoció el teléfono (va en la URL, con la tecla en su lugar si es la fila de teclas).

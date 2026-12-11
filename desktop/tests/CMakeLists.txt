@@ -251,3 +251,10 @@ phonebox_add_test(tst_phonebox_cameras
     LIBS
         phonebox-app
 )
+
+phonebox_add_test(tst_phonebox_equalizer
+    SOURCES
+        tst_phonebox_equalizer.cpp
+    LIBS
+        phonebox-app
+)

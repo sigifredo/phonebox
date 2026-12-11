@@ -4,6 +4,7 @@
 #include <Agent.hpp>
 #include <AppAudio.hpp>
 #include <AppPaths.hpp>
+#include <AudioEqualizer.hpp>
 #include <AutomationApi.hpp>
 #include <BatteryList.hpp>
 #include <BridgeApi.hpp>
@@ -187,6 +188,17 @@ QString Agent::start()
     adb_ = std::make_unique<AdbReverse>(config_, *usb_);
     connect(adb_.get(), &AdbReverse::stateChanged, this, [this] { PHONEBOX_INFO() << "estado:" << adb_->status(); });
     adb_->start();
+
+    // El ecualizador vuelve tras reiniciar el agente o el servidor de sonido, si estaba encendido y su widget sigue permitiéndolo.
+    QTimer::singleShot(2000, this, [this] {
+        for (const QJsonObject &widget : config_.widgets(QStringLiteral("equalizer")))
+            if (widget.value(QStringLiteral("options")).toObject().value(QStringLiteral("control")).toBool())
+            {
+                AudioEqualizer::instance().restoreIfWanted();
+
+                return;
+            }
+    });
 
     return {};
 }

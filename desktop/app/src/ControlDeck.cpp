@@ -1,6 +1,7 @@
 
 
 // own
+#include <AudioEqualizer.hpp>
 #include <ControlDeck.hpp>
 #include <DeckActions.hpp>
 #include <Mpris.hpp>
@@ -12,6 +13,9 @@
 #include <QMap>
 #include <QRegularExpression>
 #include <QtGlobal>
+
+// std
+#include <limits>
 
 namespace
 {
@@ -90,6 +94,9 @@ QJsonObject ControlDeck::command(const QString &kind, const QString &id, const Q
         return result(true);
     }
 
+    if (kind == QLatin1String("equalizer"))
+        return equalizerCommand(id, op, value, config);
+
     if (kind == QLatin1String("sleep"))
     {
         bool known = false;
@@ -160,6 +167,40 @@ QJsonObject ControlDeck::command(const QString &kind, const QString &id, const Q
     }
 
     return result(false, QStringLiteral("Unknown control"));
+}
+
+QJsonObject ControlDeck::equalizerCommand(const QString &id, const QString &op, int value, const QJsonObject &config)
+{
+    bool shown = false;
+
+    for (const QJsonValue &page : config.value(QStringLiteral("pages")).toArray())
+        if (page.toObject().value(QStringLiteral("enabled")).toBool(true))
+            for (const QJsonValue &widget : page.toObject().value(QStringLiteral("widgets")).toArray())
+                shown = shown || (widget.toObject().value(QStringLiteral("type")).toString() == QLatin1String("equalizer") && widget.toObject().value(QStringLiteral("options")).toObject().value(QStringLiteral("control")).toBool());
+
+    // Apagarlo siempre se puede; encenderlo o moverlo, solo si el widget lo permite.
+    if (op != QLatin1String("off") && !shown)
+        return result(false, QStringLiteral("Allow the phone to control the equalizer in the Equalizer widget's settings first"));
+
+    AudioEqualizer &eq = AudioEqualizer::instance();
+    bool ok = false;
+
+    // band: id es la banda y value su ganancia en décimas de dB; on, off y reset no llevan valor.
+    if (op == QLatin1String("band"))
+    {
+        bool isBand = false;
+        const int band = id.toInt(&isBand);
+
+        ok = isBand && value != std::numeric_limits<int>::min() && value >= -120 && value <= 120 && eq.setBand(band, value / 10.0);
+    }
+    else if (op == QLatin1String("reset"))
+        ok = eq.reset();
+    else if (op == QLatin1String("on"))
+        ok = eq.enable();
+    else if (op == QLatin1String("off"))
+        ok = eq.disable();
+
+    return ok ? result(true) : result(false, QStringLiteral("This control is unavailable on the selected device"));
 }
 
 QString ControlDeck::key(const AppAudio::Stream &stream) { return (stream.binary.isEmpty() ? stream.name : stream.binary).trimmed().toLower(); }
@@ -293,5 +334,5 @@ QJsonObject ControlDeck::state(const QJsonObject &config)
     if (!available)
         audio[QStringLiteral("error")] = QStringLiteral("Audio is unavailable on this computer");
 
-    return QJsonObject{{"platform", QStringLiteral("linux")}, {"audio", audio}, {"media", mediaPlayers()}, {"monitors", QJsonArray()}, {"powerPlans", QJsonArray()}, {"midi", QJsonArray()}, {"hardwareLoading", false}, {"actions", DeckActions::instance().describe(config)}, {"shortcuts", DeckActions::shortcuts(config)}, {"profiles", QJsonArray()}, {"allowListening", false}, {"allowPower", false}, {"ducking", false}, {"micsToUnmute", QJsonArray()}, {"equalizer", QJsonValue(QJsonValue::Null)}, {"sleep", SleepTimer::instance().json()}};
+    return QJsonObject{{"platform", QStringLiteral("linux")}, {"audio", audio}, {"media", mediaPlayers()}, {"monitors", QJsonArray()}, {"powerPlans", QJsonArray()}, {"midi", QJsonArray()}, {"hardwareLoading", false}, {"actions", DeckActions::instance().describe(config)}, {"shortcuts", DeckActions::shortcuts(config)}, {"profiles", QJsonArray()}, {"allowListening", false}, {"allowPower", false}, {"ducking", false}, {"micsToUnmute", QJsonArray()}, {"equalizer", AudioEqualizer::instance().json()}, {"sleep", SleepTimer::instance().json()}};
 }
