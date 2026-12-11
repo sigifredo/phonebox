@@ -3,6 +3,7 @@
 // own
 #include <ControlDeck.hpp>
 #include <Mpris.hpp>
+#include <SleepTimer.hpp>
 #include <ToolRunner.hpp>
 
 // qt
@@ -77,6 +78,21 @@ QJsonObject ControlDeck::command(const QString &kind, const QString &id, const Q
 
     if (kind == QLatin1String("media"))
         return mediaCommand(id, op, value);
+
+    if (kind == QLatin1String("sleep"))
+    {
+        bool known = false;
+
+        for (const Mpris::Candidate &candidate : Mpris::readAll())
+            known = known || candidate.media.player == id;
+
+        if (value > 0 && !known)
+            return result(false, QStringLiteral("Select an active media player"));
+
+        SleepTimer::instance().set(id, value);
+
+        return result(true);
+    }
 
     if (value < 0 && muted < 0)
         return result(false, QStringLiteral("Choose a volume or mute state"));
@@ -266,5 +282,5 @@ QJsonObject ControlDeck::state()
     if (!available)
         audio[QStringLiteral("error")] = QStringLiteral("Audio is unavailable on this computer");
 
-    return QJsonObject{{"platform", QStringLiteral("linux")}, {"audio", audio}, {"media", mediaPlayers()}, {"monitors", QJsonArray()}, {"powerPlans", QJsonArray()}, {"midi", QJsonArray()}, {"hardwareLoading", false}, {"actions", QJsonArray()}, {"shortcuts", QJsonArray()}, {"profiles", QJsonArray()}, {"allowListening", false}, {"allowPower", false}, {"ducking", false}, {"micsToUnmute", QJsonArray()}, {"equalizer", QJsonValue(QJsonValue::Null)}, {"sleep", QJsonArray()}};
+    return QJsonObject{{"platform", QStringLiteral("linux")}, {"audio", audio}, {"media", mediaPlayers()}, {"monitors", QJsonArray()}, {"powerPlans", QJsonArray()}, {"midi", QJsonArray()}, {"hardwareLoading", false}, {"actions", QJsonArray()}, {"shortcuts", QJsonArray()}, {"profiles", QJsonArray()}, {"allowListening", false}, {"allowPower", false}, {"ducking", false}, {"micsToUnmute", QJsonArray()}, {"equalizer", QJsonValue(QJsonValue::Null)}, {"sleep", SleepTimer::instance().json()}};
 }

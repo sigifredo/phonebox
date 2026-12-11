@@ -2,6 +2,7 @@
 
 // own
 #include <ControlDeck.hpp>
+#include <SleepTimer.hpp>
 
 // qt
 #include <QJsonArray>
@@ -13,6 +14,14 @@ class TstPhoneboxControlDeck : public QObject
     Q_OBJECT
 
 private slots:
+    void fadesOnlyInTheLastThirtySeconds()
+    {
+        QCOMPARE(SleepTimer::fadeFactor(120000), 1.0);
+        QCOMPARE(SleepTimer::fadeFactor(30000), 1.0);
+        QCOMPARE(SleepTimer::fadeFactor(15000), 0.5);
+        QCOMPARE(SleepTimer::fadeFactor(-5), 0.0);
+    }
+
     void groupsStreamsByApplication()
     {
         AppAudio::Stream first;
@@ -37,6 +46,17 @@ private slots:
         QCOMPARE(apps[0].toObject().value("volume").toInt(), 70);
         QVERIFY(!apps[0].toObject().value("muted").toBool());
         QCOMPARE(apps[1].toObject().value("id").toString(), QStringLiteral("application:spotify"));
+    }
+
+    void keepsATimerUntilItIsCancelled()
+    {
+        SleepTimer &timer = SleepTimer::instance();
+
+        timer.set(QStringLiteral("nadie"), 5);
+        QCOMPARE(timer.json().size(), 1);
+        QCOMPARE(timer.json()[0].toObject().value("id").toString(), QStringLiteral("nadie"));
+        timer.set(QStringLiteral("nadie"), 0);
+        QCOMPARE(timer.json().size(), 0);
     }
 
     void readsDevicesAndSkipsMonitors()
