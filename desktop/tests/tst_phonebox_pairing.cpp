@@ -348,6 +348,8 @@ private slots:
         const QString real(64, QLatin1Char('a'));
         const QString other(64, QLatin1Char('b'));
 
+        // El vector que comparte la app Android (PairBeaconTest).
+        QCOMPARE(PairRequests::code(real, nonceA, nonceB), QStringLiteral("728273"));
         QCOMPARE(PairRequests::code(real, nonceA, nonceB).size(), 6);
         QCOMPARE(PairRequests::code(real, nonceA, nonceB), PairRequests::code(real, nonceA, nonceB));
         QVERIFY(PairRequests::code(real, nonceA, nonceB) != PairRequests::code(other, nonceA, nonceB));

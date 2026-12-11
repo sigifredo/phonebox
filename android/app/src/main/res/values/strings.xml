@@ -57,4 +57,13 @@
     <string name="bridge_pair_again">The Mac no longer knows this phone: connect it by USB once, or pair again.</string>
     <string name="bridge_send_unknown">No answer from the Mac: the text may have arrived. Check on the Mac before sending it again.</string>
     <string name="no_clock_app">No clock app found</string>
+    <string name="nearby_find">Find computers on this network</string>
+    <string name="nearby_title">Computers nearby</string>
+    <string name="nearby_searching">Looking for computers on this network…</string>
+    <string name="nearby_none">No computer answered. On the computer, open PhoneBox\'s settings › Connection and turn on \"Let phones find this PC on the network\"; the phone and the computer must be on the same Wi-Fi.</string>
+    <string name="nearby_compare">Pairing with \"%1$s\".\n\nCheck that the computer shows this number, and accept there:\n\n%2$s</string>
+    <string name="nearby_rejected">%1$s rejected the request.</string>
+    <string name="nearby_expired">%1$s did not answer in time. Try again.</string>
+    <string name="nearby_busy">%1$s is already waiting for another phone. Try again in a minute.</string>
+    <string name="nearby_not_allowed">%1$s does not allow phones to pair this way. Turn on \"Let phones find this PC on the network\" in its settings.</string>
 </resources>

@@ -630,7 +630,10 @@ class MainActivity : Activity(), SensorEventListener {
         val info = link.connectionInfo()
         if (info == null) {
             AlertDialog.Builder(this).setTitle(context.getString(R.string.conn_title)).setMessage(context.getString(R.string.conn_not_paired))
-                .setPositiveButton(context.getString(R.string.ok), null).setOnDismissListener { hideSystemUi() }.show().pairingButtons(context)
+                .setPositiveButton(context.getString(R.string.ok), null)
+                .setNeutralButton(context.getString(R.string.nearby_find)) { _, _ -> showNearbyPcs() }
+                .setOnDismissListener { hideSystemUi() }.show().pairingButtons(context)
+                .also { it.getButton(AlertDialog.BUTTON_NEUTRAL)?.isAllCaps = false }
             return
         }
         val none = context.getString(R.string.conn_none)
@@ -664,6 +667,11 @@ class MainActivity : Activity(), SensorEventListener {
                 text = context.getString(R.string.conn_auto_hint)
                 alpha = 0.7f
             })
+            addView(android.widget.Button(this@MainActivity).apply {
+                text = context.getString(R.string.nearby_find)
+                isAllCaps = false
+                setOnClickListener { showNearbyPcs() }
+            })
         }
         val reconnect = { stream.stop(); if (resumed) stream.start() }
         AlertDialog.Builder(this)
@@ -691,6 +699,93 @@ class MainActivity : Activity(), SensorEventListener {
             .show()
             .pairingButtons(context)
             .also { it.getButton(AlertDialog.BUTTON_NEUTRAL)?.isAllCaps = false }
+    }
+
+    /**
+     * Pairing without a QR code: listens a few seconds for the computers that announce themselves, lists them, and pairs
+     * with the one picked once the person at that computer accepts the same six digits this phone shows.
+     */
+    private fun showNearbyPcs() {
+        if (isFinishing || isDestroyed) return
+        val context = pairingContext()
+        val cancelledFlag = java.util.concurrent.atomic.AtomicBoolean(false)
+        val searching = AlertDialog.Builder(this)
+            .setTitle(context.getString(R.string.nearby_title))
+            .setMessage(context.getString(R.string.nearby_searching))
+            .setNegativeButton(context.getString(R.string.pair_negative)) { _, _ -> cancelledFlag.set(true) }
+            .setOnCancelListener { cancelledFlag.set(true) }
+            .show().pairingButtons(context)
+        Thread {
+            val found = PairDiscovery(this).scan(5000) { cancelledFlag.get() }
+            runOnUiThread {
+                if (cancelledFlag.get() || isFinishing || isDestroyed) return@runOnUiThread
+                searching.dismiss()
+                if (found.isEmpty()) {
+                    AlertDialog.Builder(this).setTitle(context.getString(R.string.nearby_title)).setMessage(context.getString(R.string.nearby_none))
+                        .setPositiveButton(context.getString(R.string.ok), null).setOnDismissListener { hideSystemUi() }.show().pairingButtons(context)
+                } else {
+                    AlertDialog.Builder(this).setTitle(context.getString(R.string.nearby_title))
+                        .setItems(found.map { "${it.name} (${it.host})" }.toTypedArray()) { _, i -> pairByRequest(found[i], context) }
+                        .setNegativeButton(context.getString(R.string.pair_negative), null)
+                        .setOnDismissListener { hideSystemUi() }.show().pairingButtons(context)
+                }
+            }
+        }.start()
+    }
+
+    /** Asks [pc] to pair, shows the six digits to compare with the ones on that computer, and waits for its answer. */
+    private fun pairByRequest(pc: NearbyPc, context: Context) {
+        val cancelledFlag = java.util.concurrent.atomic.AtomicBoolean(false)
+        val request = PairByRequest(pc, android.os.Build.MODEL ?: "Android")
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(context.getString(R.string.nearby_title))
+            .setMessage(context.getString(R.string.pair_progress, pc.name))
+            .setNegativeButton(context.getString(R.string.pair_negative)) { _, _ -> cancelledFlag.set(true) }
+            .setOnCancelListener { cancelledFlag.set(true) }
+            .setOnDismissListener { hideSystemUi() }
+            .show().pairingButtons(context)
+        val fail = { message: String ->
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed && !cancelledFlag.get()) {
+                    dialog.dismiss()
+                    AlertDialog.Builder(this).setTitle(context.getString(R.string.pair_failed_title)).setMessage(message)
+                        .setPositiveButton(context.getString(R.string.ok), null).setOnDismissListener { hideSystemUi() }.show().pairingButtons(context)
+                }
+            }
+        }
+        Thread {
+            when (val begun = request.begin()) {
+                is PairByRequest.Begin.Shown -> {
+                    runOnUiThread { if (!cancelledFlag.get()) dialog.setMessage(context.getString(R.string.nearby_compare, pc.name, PairBeacon.spaced(begun.code))) }
+                    // the computer's window lives two minutes; one look a second
+                    val end = System.currentTimeMillis() + 130_000
+                    while (!cancelledFlag.get() && System.currentTimeMillis() < end) {
+                        when (val answer = request.poll()) {
+                            is PairByRequest.Poll.Pending -> Thread.sleep(1000)
+                            is PairByRequest.Poll.Accepted -> {
+                                link.storePairing(pc.name, request.fingerprint, request.port, listOf(request.host), answer.answer)
+                                runOnUiThread {
+                                    if (isFinishing || isDestroyed) return@runOnUiThread
+                                    dialog.dismiss()
+                                    Toast.makeText(context, context.getString(R.string.pair_done, pc.name), Toast.LENGTH_LONG).show()
+                                    stream.stop(); if (resumed) stream.start(); if (hasWeb) web.reload()
+                                }
+                                return@Thread
+                            }
+                            is PairByRequest.Poll.Rejected -> return@Thread fail(context.getString(R.string.nearby_rejected, pc.name))
+                            is PairByRequest.Poll.Expired -> return@Thread fail(context.getString(R.string.nearby_expired, pc.name))
+                            is PairByRequest.Poll.Lost -> return@Thread fail(context.getString(R.string.pair_failed_unreachable, pc.name, pc.host))
+                        }
+                    }
+                    if (!cancelledFlag.get()) fail(context.getString(R.string.nearby_expired, pc.name))
+                }
+                is PairByRequest.Begin.Busy -> fail(context.getString(R.string.nearby_busy, pc.name))
+                is PairByRequest.Begin.NotAllowed -> fail(context.getString(R.string.nearby_not_allowed, pc.name))
+                is PairByRequest.Begin.WrongCertificate -> fail(context.getString(R.string.pair_failed_certificate))
+                is PairByRequest.Begin.Unreachable -> fail(context.getString(R.string.pair_failed_unreachable, pc.name, pc.host))
+                is PairByRequest.Begin.BadAnswer -> fail(context.getString(R.string.pair_failed_answer, pc.name, begun.status))
+            }
+        }.start()
     }
 
     private fun pair(pairing: AgentLink.PairLink, context: Context) {

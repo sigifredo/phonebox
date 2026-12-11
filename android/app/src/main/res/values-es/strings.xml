@@ -51,4 +51,13 @@
     <string name="bridge_last_failed">La última notificación no llegó al Mac; se conserva dos minutos</string>
     <string name="bridge_access_idle">Se permite el acceso a las notificaciones, pero Android aún no ha iniciado el receptor. Abre esta pantalla de nuevo o revisa el ajuste de batería de PhoneBox.</string>
     <string name="no_clock_app">No se encontró ninguna app de reloj</string>
+    <string name="nearby_find">Buscar ordenadores en esta red</string>
+    <string name="nearby_title">Ordenadores cercanas</string>
+    <string name="nearby_searching">Buscando ordenadores en esta red…</string>
+    <string name="nearby_none">Ninguna ordenador respondió. En el ordenador, abre los ajustes de PhoneBox › Conexión y activa \"Dejar que los teléfonos encuentren este PC en la red\"; el teléfono y el ordenador deben estar en el mismo Wi-Fi.</string>
+    <string name="nearby_compare">Emparejando con \"%1$s\".\n\nComprueba que el ordenador muestre este número y acepta allí:\n\n%2$s</string>
+    <string name="nearby_rejected">%1$s rechazó la solicitud.</string>
+    <string name="nearby_expired">%1$s no respondió a tiempo. Inténtalo de nuevo.</string>
+    <string name="nearby_busy">%1$s ya espera a otro teléfono. Inténtalo de nuevo en un minuto.</string>
+    <string name="nearby_not_allowed">%1$s no permite emparejar teléfonos así. Activa \"Dejar que los teléfonos encuentren este PC en la red\" en sus ajustes.</string>
 </resources>

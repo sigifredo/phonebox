@@ -950,20 +950,7 @@ class AgentLink(private val context: Context) {
                 }
                 val j = JSONObject(c.inputStream.bufferedReader().readText())
                 if (!j.optString("fingerprint").equals(link.fingerprint, ignoreCase = true)) return PairFailure.WrongCertificate(link.pc)
-                val hosts = j.optJSONArray("hosts")?.let { a -> (0 until a.length()).map { a.getString(it) } }
-                    ?.filter { PairLink.isLocalAddress(it) }?.takeIf { it.isNotEmpty() } ?: link.hosts
-                // the name the user confirmed; only an entry for this very certificate is replaced, never one that
-                // merely has the same name
-                val reportedMacs = WakePacket.macsFrom(j.optJSONArray("macs"))
-                synchronized(pcsLock) {
-                    // an empty report (an adapter briefly not eligible) must not wipe the MACs already stored for it
-                    val id = link.fingerprint.lowercase()
-                    val pc = Pc(id, link.pc, hosts, j.optInt("port", link.port), j.getString("token"),
-                        reportedMacs ?: pcs.firstOrNull { it.id == id }?.macs ?: emptyList())
-                    savePcs(pcs.filter { it.id != pc.id } + pc, pc.id)
-                    factory = null
-                    preferredHost = 0
-                }
+                storePairing(link.pc, link.fingerprint, link.port, link.hosts, j)
                 return null
             } catch (e: javax.net.ssl.SSLException) {
                 problem = PairFailure.WrongCertificate(link.pc)
@@ -974,6 +961,27 @@ class AgentLink(private val context: Context) {
             }
         }
         return problem
+    }
+
+    /**
+     * Keeps the computer an agent's answer describes (`pc`, `port`, `token`, `hosts`, `macs`) and makes it the active one.
+     * Shared by the QR code's one-time code and the pairing started from the list of nearby computers.
+     */
+    fun storePairing(name: String, fingerprint: String, port: Int, fallbackHosts: List<String>, j: JSONObject) {
+        val hosts = j.optJSONArray("hosts")?.let { a -> (0 until a.length()).map { a.getString(it) } }
+            ?.filter { PairLink.isLocalAddress(it) }?.takeIf { it.isNotEmpty() } ?: fallbackHosts
+        // the name the user confirmed; only an entry for this very certificate is replaced, never one that
+        // merely has the same name
+        val reportedMacs = WakePacket.macsFrom(j.optJSONArray("macs"))
+        synchronized(pcsLock) {
+            // an empty report (an adapter briefly not eligible) must not wipe the MACs already stored for it
+            val id = fingerprint.lowercase()
+            val pc = Pc(id, name, hosts, j.optInt("port", port), j.getString("token"),
+                reportedMacs ?: pcs.firstOrNull { it.id == id }?.macs ?: emptyList())
+            savePcs(pcs.filter { it.id != pc.id } + pc, pc.id)
+            factory = null
+            preferredHost = 0
+        }
     }
 
     private fun pinnedFactory(pin: String): SSLSocketFactory {
