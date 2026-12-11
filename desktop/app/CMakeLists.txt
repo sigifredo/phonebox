@@ -67,6 +67,7 @@ add_library(phonebox-app STATIC
     include/PcApi.hpp
     include/PhoneBattery.hpp
     include/PhoneRegistry.hpp
+    include/PhotoFrame.hpp
     include/PiHook.hpp
     include/PrivacyMonitor.hpp
     include/ProcessList.hpp
@@ -162,6 +163,7 @@ add_library(phonebox-app STATIC
     src/PcApi.cpp
     src/PhoneBattery.cpp
     src/PhoneRegistry.cpp
+    src/PhotoFrame.cpp
     src/PiHook.cpp
     src/PrivacyMonitor.cpp
     src/ProcessList.cpp

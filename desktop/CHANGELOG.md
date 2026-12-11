@@ -7,6 +7,7 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 ### Agregado
 
 - Etapa 5: el widget Trackpad (`/api/trackpad` por WebSocket o POST; mover, pulsar, arrastrar y desplazar; XTest en X11 y `ydotool` en Wayland). Solo en Linux por ahora.
+- Etapa 5: el marco de fotos con una carpeta local (`/api/photos`: ids por ejecución, fotos reducidas a 1600 px y el nombre del archivo si el widget lo pide). `photos.folder` se escribe a mano en `config.json`; falta Immich y su ajuste en la ventana.
 - Etapa 5: las barras de espectro (`/api/spectrum` y el evento `spectrum` del flujo: 48 bandas a 30 por segundo, capturando el monitor de la salida con `parec` solo mientras un widget lo pide).
 - Etapa 5: el dictado (`/api/dictate`: teclea el texto en la app activa y pulsa la fila de teclas) y `/api/console`, que en Linux dice que la consola de apps necesita Windows (igual que el agente .NET).
 - Etapa 5, primera parte (Linux): el mezclador de aplicaciones y los volúmenes de aplicación y de dispositivos (`/api/controls/state`, `/levels` y `/command/{session,device}`, con `pactl`), una fila por aplicación aunque suene en varias pestañas. Sin medidores de nivel todavía. Los widgets de medios (`media`, con reproducir, siguiente, anterior, posición, aleatorio y repetir) usan MPRIS, con el temporizador de sueño (baja el volumen los últimos 30 s y pausa).

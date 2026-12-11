@@ -237,3 +237,10 @@ phonebox_add_test(tst_phonebox_spectrum
     LIBS
         phonebox-app
 )
+
+phonebox_add_test(tst_phonebox_photos
+    SOURCES
+        tst_phonebox_photos.cpp
+    LIBS
+        phonebox-app
+)

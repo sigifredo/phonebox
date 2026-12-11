@@ -25,6 +25,7 @@
 #include <PairingCodes.hpp>
 #include <PairRequests.hpp>
 #include <PhoneRegistry.hpp>
+#include <PhotoFrame.hpp>
 #include <PrivacyMonitor.hpp>
 #include <ProcessList.hpp>
 #include <PushStore.hpp>
@@ -128,6 +129,7 @@ private:
     mutable PairRequests pairRequests_;
     PhoneRegistry phones_;
     qint64 phoneSeenAt_ = 0;
+    PhotoFrame photos_;
     int port_;
     PrivacyMonitor privacy_;
     ProcessList processes_;

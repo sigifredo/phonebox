@@ -4,6 +4,7 @@
 #include <HttpConnection.hpp>
 
 // qt
+#include <algorithm>
 #include <QCryptographicHash>
 #include <QHostAddress>
 #include <QTcpSocket>
@@ -112,7 +113,13 @@ void HttpConnection::send(const HttpResponse &response)
         head += "Content-Type: " + response.contentType.toLatin1() + "\r\n";
 
     head += "Content-Length: " + QByteArray::number(response.body.size()) + "\r\n";
-    head += "Cache-Control: no-store\r\n";
+
+    // Sin caché salvo que la ruta diga otra cosa (las fotos se guardan un día).
+    const bool ownCache = std::any_of(response.headers.begin(), response.headers.end(), [](const auto &header) { return header.first.compare(QStringLiteral("Cache-Control"), Qt::CaseInsensitive) == 0; });
+
+    if (!ownCache)
+        head += "Cache-Control: no-store\r\n";
+
     head += "X-Frame-Options: DENY\r\n";
     head += closeAfter_ ? "Connection: close\r\n" : "Connection: keep-alive\r\n";
 

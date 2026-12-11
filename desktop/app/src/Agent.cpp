@@ -68,6 +68,7 @@ Agent::Agent(int port, QObject *parent)
     , copilot_([this] { return ClaudeHook::settingsFrom(config_.get()); }, ClaudeHook::Environment{approvals_, [this] { return desktop_.idleSeconds(); }, [this] { return !via().isEmpty(); }})
     , desktop_()
     , llamaSwap_([this] { return config_.get(); })
+    , photos_(config_)
     , port_(port)
     , privacy_([this] { return privacyWanted(); })
     , push_(AppPaths::configDir() + QStringLiteral("/data.json"))
@@ -520,6 +521,40 @@ HttpResponse Agent::route(const HttpRequest &request)
             bands.append(band);
 
         return HttpResponse::json(QJsonObject{{"shown", shown}, {"active", spectrum_.active()}, {"fps", SpectrumAnalyzer::Fps}, {"b", shown && !bands.isEmpty() ? QJsonValue(bands) : QJsonValue(QJsonValue::Null)}});
+    }
+
+    // El marco de fotos: los ids de las fotos de la carpeta y luego cada foto, reducida.
+    if (get && path == QLatin1String("/api/photos"))
+    {
+        const PhotoFrame::Listing listing = photos_.list();
+
+        return HttpResponse::json(QJsonObject{{"ids", QJsonArray::fromStringList(listing.ids)}, {"error", listing.error.isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(listing.error)}, {"scanning", false}});
+    }
+
+    if (get && path.startsWith(QStringLiteral("/api/photos/")))
+    {
+        const QStringList parts = path.mid(QStringLiteral("/api/photos/").size()).split(QLatin1Char('/'));
+
+        if (parts.size() == 2 && parts[1] == QLatin1String("name"))
+        {
+            const QString name = photos_.nameOf(parts[0], request.queryValue(QStringLiteral("widget")));
+
+            return HttpResponse::json(QJsonObject{{"name", name.isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(name)}});
+        }
+
+        if (parts.size() == 1)
+        {
+            const PhotoFrame::Picture picture = photos_.picture(parts[0]);
+
+            if (picture.bytes.isEmpty())
+                return HttpResponse::json(QJsonObject{{"error", picture.error}}, 404);
+
+            HttpResponse response = HttpResponse::bytes(picture.bytes, picture.type);
+
+            response.headers.append({QStringLiteral("Cache-Control"), QStringLiteral("private, max-age=86400")});
+
+            return response;
+        }
     }
 
     if (get && path == QLatin1String("/api/llamaswap"))
